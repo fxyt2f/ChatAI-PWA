@@ -150,11 +150,11 @@ const API_CONFIG_PROVIDER_NAMES = {
     bedrock: 'Amazon Bedrock'
 };
 const MODEL_REF_USAGE_LABELS = {
-    defaultModelRef: '基本モデル',
+    defaultModelRef: '使用モデル',
     thoughtTranslationModelRef: '思考翻訳モデル',
     summaryModelRef: '要約モデル',
     proofreadingModelRef: '校正モデル',
-    chatTitleModelRef: 'タイトル生成用モデル'
+    chatTitleModelRef: 'タイトル生成モデル'
 };
 const MODEL_REF_USAGE_KEYS = Object.keys(MODEL_REF_USAGE_LABELS);
 const CHAT_TITLE_GENERATION_TIMEOUT_MS = 15000;
@@ -200,13 +200,13 @@ const DEFAULT_GLOBAL_THEME_SETTINGS = {
     userMessageColor: DEFAULT_USER_MESSAGE_COLOR
 };
 const THEME_SETTING_KEYS = Object.keys(DEFAULT_GLOBAL_THEME_SETTINGS);
-const APP_VERSION = "1.39.0";
-const APP_CACHE_VERSION = "v1.39.0";
+const APP_VERSION = "1.39.1";
+const APP_CACHE_VERSION = "v1.39.1";
 const VERSION_NOTICE_SESSION_KEY = 'pendingVersionNotice';
 const VERSION_ACK_STORAGE_KEY = 'appVersionAcknowledged';
 const VERSION_LEGACY_STORAGE_KEY = 'appVersion';
-const RELEASE_NOTES_FALLBACK_MESSAGE = 'リリースノートを読み込めませんでした。CHANGELOG.md を確認してください。';
-const RELEASE_NOTES_LOADING_MESSAGE = 'リリースノートを読み込んでいます...';
+const RELEASE_NOTES_FALLBACK_MESSAGE = 'リリースノートを読み込めませんでした。GitHubリポジトリのCHANGELOG.mdを確認してください。';
+const RELEASE_NOTES_LOADING_MESSAGE = 'リリースノートを読み込み中…';
 const INPUT_DRAFT_STORAGE_PREFIX = 'chatai-pwa-input-draft:';
 const INPUT_DRAFT_CLIENT_ID_KEY = 'chatai-pwa-client-id';
 const INPUT_DRAFT_SAVE_DELAY = 400;
@@ -516,7 +516,7 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 最大ファイルサイズ (例: 10M
 const MAX_TOTAL_ATTACHMENT_SIZE = 50 * 1024 * 1024; // 1メッセージあたりの合計添付ファイルサイズ上限 (例: 50MB) - API制限も考慮
 const INITIAL_RETRY_DELAY = 100; // 初期リトライ遅延時間 (ミリ秒)
 const MAX_PROFILES = 999;
-const PROFILE_LIMIT_MESSAGE = `プロファイルの上限数（${MAX_PROFILES}個）に達しています。`;
+const PROFILE_LIMIT_MESSAGE = `プロファイルは最大${MAX_PROFILES}件まで作成できます。`;
 let broadcastChannel = null; // タブ間通信用
 // --- デバッグログ機能 ---
 const DebugLogger = {
@@ -1491,7 +1491,7 @@ function registerServiceWorker() {
             console.log('Service Workerから手動キャッシュクリア完了のメッセージを受信。リロードを実行します。');
             updates.requestReload();
         } else if (event.data?.status === 'cacheClearFailed') {
-            uiUtils.showCustomAlert(event.data.error || 'アプリ資源を更新できませんでした。既存のキャッシュは保持しています。');
+            uiUtils.showCustomAlert(event.data.error || 'アプリのファイルを再取得できませんでした。キャッシュ済みのファイルは引き続き使えます。');
         }
     });
 
@@ -3271,7 +3271,7 @@ const dbUtils = {
                 } catch (error) { failure = error; tx.abort(); }
             };
             tx.oncomplete = () => resolve(items);
-            tx.onabort = () => reject(failure || tx.error || new Error('記憶を保存できませんでした。'));
+            tx.onabort = () => reject(failure || tx.error || new Error('記憶の変更を保存できませんでした。'));
         });
     },
     async appendExtractedMemory(profileId, items, source = null) {
@@ -3288,7 +3288,7 @@ const dbUtils = {
                     window.informationUi?.refreshProfile(profileId);
                 }
             };
-            tx.onabort = () => reject(tx.error || new Error('記憶を保存できませんでした。'));
+            tx.onabort = () => reject(tx.error || new Error('記憶の変更を保存できませんでした。'));
             const profile = tx.objectStore(PROFILES_STORE).getKey(profileId);
             const chat = source && tx.objectStore(CHATS_STORE).get(source.chatId);
             let readsRemaining = chat ? 2 : 1;
@@ -5247,6 +5247,17 @@ renderStreamingResult() {
 
 openMessageInfo: new WeakSet(),
 
+createInfoChip(label, icon) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tm-message-info-btn';
+    if (icon) button.append(icon);
+    else button.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">info</span>';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    return button;
+},
+
 createMessageElement(role, content, index, isStreamingPlaceholder = false, cascadeInfo = null, attachments = null,
     messageData = state.currentMessages[index]) {
     if (!messageData) return null;
@@ -5800,12 +5811,7 @@ createMessageElement(role, content, index, isStreamingPlaceholder = false, casca
         if (messageInfo.hasChildNodes()) {
             messageInfo.id = 'message-info-' + index;
             messageInfo.hidden = !this.openMessageInfo.has(messageData);
-            const infoButton = document.createElement('button');
-            infoButton.type = 'button';
-            infoButton.classList.add('tm-message-info-btn');
-            infoButton.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">info</span>';
-            infoButton.title = 'メッセージ情報';
-            infoButton.setAttribute('aria-label', 'メッセージ情報');
+            const infoButton = this.createInfoChip('メッセージ情報');
             infoButton.setAttribute('aria-controls', messageInfo.id);
             infoButton.setAttribute('aria-expanded', String(!messageInfo.hidden));
             infoButton.onclick = () => {
@@ -6947,7 +6953,7 @@ createMessageElement(role, content, index, isStreamingPlaceholder = false, casca
             elements.historyDeleteStatus.textContent = view.records.size ? '' : 'チャット履歴はありません。';
         } catch (error) {
             console.error('削除対象の履歴を読み込めませんでした:', error);
-            if (this.historyDeleteView === view && dialog.open) elements.historyDeleteStatus.textContent = '履歴を読み込めませんでした。';
+            if (this.historyDeleteView === view && dialog.open) elements.historyDeleteStatus.textContent = 'チャット履歴を読み込めませんでした。';
         } finally {
             if (this.historyDeleteView === view && dialog.open) this.updateHistoryDeleteControls();
         }
@@ -6977,7 +6983,7 @@ createMessageElement(role, content, index, isStreamingPlaceholder = false, casca
         elements.historyDeleteSelectAll.disabled = Boolean(busy) || !checks.length;
         elements.historyDeleteConfirmBtn.disabled = Boolean(busy) || !selected;
         elements.historyDeleteCancelBtn.disabled = Boolean(busy);
-        elements.historyDeleteCount.textContent = selected ? `選択中 ${selected}件` : '';
+        elements.historyDeleteCount.textContent = selected ? `${selected}件選択中` : '';
         for (const check of checks) check.disabled = Boolean(busy);
     },
 
@@ -7015,7 +7021,7 @@ createMessageElement(role, content, index, isStreamingPlaceholder = false, casca
             }
         } catch (error) {
             console.error('履歴の一括削除に失敗しました:', error);
-            if (isCurrent()) elements.historyDeleteStatus.textContent = '履歴の一括削除に失敗しました。';
+            if (isCurrent()) elements.historyDeleteStatus.textContent = '選択したチャットを削除できませんでした。';
         } finally {
             view.busy = false;
             if (isCurrent()) {
@@ -7541,7 +7547,7 @@ createMessageElement(role, content, index, isStreamingPlaceholder = false, casca
         const ref = appLogic.getCurrentChatModelRef();
         const choices = appLogic.buildModelRefOptions({ currentRefs: ref ? [ref] : [] });
         const select = elements.modelNameSelect;
-        select.replaceChildren(new Option('選択してください', ''), ...choices.map(choice => {
+        select.replaceChildren(new Option('未設定', ''), ...choices.map(choice => {
             const option = new Option(choice.label, choice.value);
             option.title = choice.label;
             option.dataset.apiConfigId = choice.apiConfigId;
@@ -8673,10 +8679,10 @@ createMessageElement(role, content, index, isStreamingPlaceholder = false, casca
     },
     async showDropboxConflictChoice({ title, deletion, deviceDeleted }) {
         const dialog = document.getElementById('dropboxConflictDialog');
-        dialog.querySelector('.dialog-title').textContent = deletion ? 'チャットの削除と編集が重なりました' : 'チャットの内容が異なります';
+        dialog.querySelector('.dialog-title').textContent = deletion ? 'チャットの削除と編集が競合しています' : 'チャットに異なる変更があります';
         dialog.querySelector('#dropbox-conflict-chat').textContent = `「${title}」`;
         dialog.querySelector('#dropbox-conflict-description').textContent = deletion
-            ? (deviceDeleted ? 'この端末で削除され、Dropboxで編集されています。' : 'Dropboxで削除され、この端末で編集されています。')
+            ? (deviceDeleted ? 'このブラウザで削除され、Dropboxで編集されています。' : 'Dropboxで削除され、このブラウザで編集されています。')
             : 'この端末とDropboxに、同じチャットの異なる内容が保存されています。\n\nどちらのチャットを残しますか？';
         dialog.querySelector('#dropbox-conflict-backup-note').textContent = deletion
             ? '削除を確定しても、編集されたチャットはバックアップに保存されます。'
@@ -10008,7 +10014,7 @@ const apiUtils = {
         }
 
         const model = (executionConfig?.provider === 'gemini' ? executionConfig.modelName : settings.modelName)?.replace(/^models\//, '');
-        if (!model) throw new Error('基本モデルが選択されていません。');
+        if (!model) throw new Error('チャットで使用するモデルが選択されていません。');
 
         if (model === 'gemini-2.5-pro') {
             await appLogic._updateApiUsageCount(session ? session.profileId : state.activeProfileId);
@@ -10576,7 +10582,7 @@ const apiUtils = {
         }
 
         const model = executionConfig?.provider === 'zai' ? executionConfig.modelName : settings.modelName;
-        if (!model) throw new Error('基本モデルが選択されていません。');
+        if (!model) throw new Error('チャットで使用するモデルが選択されていません。');
 
         // Gemini形式のメッセージをOpenAI形式に変換
         const openAIMessages = await SettingsV136.historyTaskV136('convert',{provider:executionConfig?.provider || settings.apiProvider,messages:messagesForApi,model});
@@ -10783,7 +10789,7 @@ const apiUtils = {
         }
 
         const model = executionConfig?.provider === 'openrouter' ? executionConfig.modelName : settings.modelName;
-        if (!model) throw new Error('基本モデルが選択されていません。');
+        if (!model) throw new Error('チャットで使用するモデルが選択されていません。');
         const stream = onStream && StreamingV136.canStream('openrouter', model, generationConfig);
 
         // Gemini形式のメッセージをOpenAI形式に変換
@@ -11041,7 +11047,7 @@ const apiUtils = {
         }
 
         const modelId = executionConfig?.provider === 'bedrock' ? executionConfig.modelName : settings.modelName;
-        if (!modelId) throw new Error('基本モデルが選択されていません。');
+        if (!modelId) throw new Error('チャットで使用するモデルが選択されていません。');
 
         try {
             // BedrockRuntimeClientの初期化
@@ -11379,7 +11385,7 @@ const apiUtils = {
             }
             return await this.callGeminiApi(messagesForApi, generationConfig, systemInstruction, tools, forceCalling, signal, onStream, session);
         }
-        throw new Error('基本モデルが選択されていません。');
+        throw new Error('チャットで使用するモデルが選択されていません。');
     }
 };
 
@@ -12850,7 +12856,7 @@ const appLogic = {
                 option.disabled = true;
                 options.push(option);
             }
-            select.replaceChildren(new Option('選択してください', ''), ...options);
+            select.replaceChildren(new Option('未設定', ''), ...options);
             select.value = value;
         }
     },
@@ -13499,7 +13505,7 @@ const appLogic = {
             this.notifyApiConfigsChanged();
             this.markAsDirtyAndSchedulePush('structural');
         } catch (error) {
-            await uiUtils.showCustomAlert(error?.message || 'API設定の並び順を保存できませんでした。');
+            await uiUtils.showCustomAlert(error?.message || '並び順を保存できませんでした。');
         }
     },
 
@@ -13674,7 +13680,7 @@ const appLogic = {
                 return `- ${item.usage}${routeLabel} / ${scopeLabel}${legacySuffix}`;
             }).join('\n')
             : '- 使用箇所を特定できませんでした';
-        return `${baseMessage}\n使用中:\n${usageLines}\n\n先に基本設定で別のモデルを選択してください。`;
+        return `${baseMessage}\n\n以下の使用箇所で、先に別のモデルを選択してください。\n${usageLines}`;
     },
 
     getApiConfigUsage(configId) {
@@ -13743,7 +13749,7 @@ const appLogic = {
         const setStatus = (message, error = false) => this.setApiConfigSaveStatus(message, error);
         if (!provider.value || !elements.apiConfigNameInput.value.trim()) {
             edit.failed = true;
-            setStatus(!provider.value ? 'プロバイダを選択してください。' : '表示名を入力してください。', true);
+            setStatus(!provider.value ? 'プロバイダーを選択してください。' : '表示名を入力してください。', true);
             return false;
         }
 
@@ -13772,7 +13778,7 @@ const appLogic = {
                         restoreModels();
                         impact = [];
                     } else if (impact.length) {
-                        const confirmed = await uiUtils.showCustomConfirm(this.formatApiModelRemovalImpactV136(impact), { confirmLabel: 'モデルを削除' });
+                        const confirmed = await uiUtils.showCustomConfirm(this.formatApiModelRemovalImpactV136(impact), { confirmLabel: '候補から削除' });
                         if (!confirmed || models.value !== submittedModels) {
                             if (models.value === submittedModels) models.value = this.joinModelCandidateList(this.getApiConfigModelCandidates(baseline));
                             restoreModels();
@@ -13811,7 +13817,7 @@ const appLogic = {
 
     formatApiModelRemovalImpactV136(impact) {
         const labels = { ...MODEL_REF_USAGE_LABELS, memoryModelRef: '記憶抽出モデル',
-            sdQcModelRef: '画像クオリティチェッカー用モデル', sdPromptImproveModelRef: '画像生成プロンプト改善用モデル' };
+            sdQcModelRef: '画像評価モデル', sdPromptImproveModelRef: 'プロンプト改善モデル' };
         const names = [...new Set(impact.map(item => item.modelName))];
         const groups = names.map(name => {
             const items = impact.filter(item => item.modelName === name);
@@ -13827,7 +13833,7 @@ const appLogic = {
             if (saved.length) lines.push(`保存済みチャット ${saved.length} 件の実行モデル${saved.some(item => item.target === state.currentChatId) ? '（現在のチャットを含む）' : ''}`);
             return `「${name}」\n${[...new Set(lines)].map(line => `- ${line}`).join('\n')}`;
         });
-        return `モデルの削除\n\n${groups.join('\n\n')}\n\n該当するモデル設定は「選択してください」に変更されます。チャット履歴と保存済みメモリは保持されます。`;
+        return `モデル候補から削除\n\n${groups.join('\n\n')}\n\n一覧のチャットや機能で、対象のモデル選択が解除されます。チャット履歴と保存済みの記憶は残ります。`;
     },
 
     async deleteApiConfig(configId) {
@@ -14903,7 +14909,7 @@ const appLogic = {
         this.profileAddPending = true;
         try {
             if (await dbUtils.countProfiles() >= MAX_PROFILES) { await uiUtils.showCustomAlert(PROFILE_LIMIT_MESSAGE); return; }
-            const name = (await uiUtils.showCustomPrompt('新しいプロファイル名を入力してください:', '新規プロファイル'))?.trim();
+            const name = (await uiUtils.showCustomPrompt('新しいプロファイル名', '新規プロファイル'))?.trim();
             if (!name) return;
             const id = await dbUtils.addProfile({
                 name,
@@ -14916,7 +14922,7 @@ const appLogic = {
             uiUtils.updateProfileSwitcherUI();
             await this.switchProfile(id);
         } catch (error) {
-            await uiUtils.showCustomAlert(`プロファイルの保存に失敗しました: ${error.message}`);
+            await uiUtils.showCustomAlert(`プロファイルを作成できませんでした。\n${error.message}`);
         } finally {
             this.profileAddPending = false;
         }
@@ -14947,7 +14953,7 @@ const appLogic = {
             uiUtils.updateProfileSwitcherUI();
         } catch (error) {
             console.error("[Profile] プロファイルの更新に失敗しました:", error);
-            await uiUtils.showCustomAlert(`プロファイルの更新に失敗しました: ${error.message}`);
+            await uiUtils.showCustomAlert(`プロファイルの変更を保存できませんでした。\n${error.message}`);
         }
     },
     
@@ -14958,7 +14964,7 @@ const appLogic = {
             return;
         }
 
-        const confirmed = await uiUtils.showCustomConfirm(`本当にプロファイル「${state.activeProfile.name}」を削除しますか？`);
+        const confirmed = await uiUtils.showCustomConfirm(`プロファイル「${state.activeProfile.name}」を削除しますか？ 削除すると、別のプロファイルに切り替わります。`);
         if (!confirmed) return;
 
         try {
@@ -14978,7 +14984,7 @@ const appLogic = {
             uiUtils.updateProfileSwitcherUI();
         } catch (error) {
             console.error("[Profile] プロファイルの削除に失敗しました:", error);
-            await uiUtils.showCustomAlert(`プロファイルの削除に失敗しました: ${error}`);
+            await uiUtils.showCustomAlert(`プロファイルを削除できませんでした。\n${error}`);
         }
     },
 
@@ -15011,7 +15017,7 @@ const appLogic = {
 
     async resetProfileIcon(profileId = state.activeProfileId) {
         if (!state.activeProfile) return;
-        const confirmed = await uiUtils.showCustomConfirm("アイコンをデフォルトに戻しますか？");
+        const confirmed = await uiUtils.showCustomConfirm("既定のアイコンに戻しますか？");
         if (confirmed) {
             await this.updateCurrentProfile({ icon: null }, profileId);
         }
@@ -15890,7 +15896,7 @@ const appLogic = {
                 } catch (error) {
                     console.error("Dropboxのトークン取得に失敗:", error);
                     uiUtils.hideProgressDialog();
-                    await uiUtils.showCustomAlert(`連携に失敗しました: ${error.message}`);
+                    await uiUtils.showCustomAlert(`Dropboxと連携できませんでした。\n${error.message}`);
                 } finally {
                     sessionStorage.removeItem('dropboxCodeVerifier');
                     sessionStorage.removeItem('dropboxOAuthAppKey');
@@ -16112,9 +16118,7 @@ const appLogic = {
     // 復旧ダイアログを表示するヘルパー関数
     async showRecoveryDialog() {
         const pullConfirm = await uiUtils.showCustomConfirm(
-            "【同期エラーの復旧】\n\n" +
-            "前回の同期が正常に完了しなかったようです。\n\n" +
-            "Dropboxとこの端末の変更を確認し、安全に統合できる場合に同期を再開しますか？"
+            "前回の同期が完了していません。Dropboxとこのブラウザの変更を確認し、統合できる場合に同期を再開しますか？"
         );
         if (pullConfirm) {
             return 'pull';
@@ -16335,7 +16339,7 @@ const appLogic = {
         // A Dropbox revision rejected after upload (including a lost response)
         // is resolved by downloading the new head and recomputing the merge.
         for (let attempt = 0; attempt < 3; attempt++) {
-            updateProgress(attempt ? 'Dropboxの最新データで同期を再試行中...' : 'Dropboxとこの端末の変更を確認中...');
+            updateProgress(attempt ? '最新のDropboxデータでリトライ中…' : 'Dropboxとこのブラウザの変更を確認中…');
             const capture = await this._prepareExportData({ sync: true });
             const { chatSync, librarySync, projectSync } = capture;
             const local = JSON.parse(capture.metadataJson);
@@ -17940,7 +17944,7 @@ const appLogic = {
             try {
                 const APP_KEY = (state.settings.dropboxAppKey || '').trim();
                 if (!APP_KEY) {
-                    await uiUtils.showCustomAlert("Dropbox App Keyを設定してください。");
+                    await uiUtils.showCustomAlert("Dropbox App Keyを入力してください。");
                     return;
                 }
 
@@ -17971,7 +17975,7 @@ const appLogic = {
 
             } catch (error) {
                 console.error("Dropbox認証の開始に失敗:", error);
-                uiUtils.showCustomAlert("認証処理の開始に失敗しました。");
+                uiUtils.showCustomAlert("Dropbox認証を開始できませんでした。");
             }
         });
 
@@ -17987,17 +17991,17 @@ const appLogic = {
         });
 
         elements.dropboxDisconnectBtn.addEventListener('click', async () => {
-            const confirmed = await uiUtils.showCustomConfirm("Dropboxとの連携を解除しますか？同期されなくなります。");
+            const confirmed = await uiUtils.showCustomConfirm("このブラウザでDropboxとの連携を解除し、同期を停止します。このブラウザとDropboxに保存されたデータは残ります。連携を解除しますか？");
             if (confirmed) {
                 try {
                     await window.dropboxApi.disconnect();
                     this.pauseDropboxChecks();
                     this.dropboxSyncAccount = null;
                     await appLogic.updateDropboxUIState();
-                    await uiUtils.showCustomAlert("連携を解除しました。");
+                    await uiUtils.showCustomAlert("Dropboxとの連携を解除しました。");
                 } catch (error) {
                     console.error("Dropbox連携解除に失敗:", error);
-                    await uiUtils.showCustomAlert(`連携解除に失敗しました: ${error.message}`);
+                    await uiUtils.showCustomAlert(`Dropboxとの連携を解除できませんでした。\n${error.message}`);
                 }
             }
         });
@@ -18067,15 +18071,15 @@ const appLogic = {
             const button = elements.sdTestConnectionBtn;
             const status = document.getElementById('sd-connection-status');
             const url = elements.sdApiUrlInput.value.trim().replace(/\/$/, '');
-            button.disabled = true; status.textContent = '接続中…'; status.dataset.error = 'false';
+            button.disabled = true; status.textContent = '接続を確認中…'; status.dataset.error = 'false';
             try {
                 if (!url) throw new Error('WebUIのURLを入力してください。');
                 const headers = {};
                 if (elements.sdApiUserInput.value && elements.sdApiPasswordInput.value)
                     headers.Authorization = 'Basic ' + btoa(`${elements.sdApiUserInput.value}:${elements.sdApiPasswordInput.value}`);
                 const response = await fetch(`${url}/sdapi/v1/progress`, { headers, signal: AbortSignal.timeout(10000) });
-                if (!response.ok) throw new Error(`接続エラー (${response.status})`);
-                status.textContent = '接続できました。';
+                if (!response.ok) throw new Error(`WebUIに接続できませんでした（HTTP ${response.status}）。`);
+                status.textContent = 'WebUIに接続できました。';
             } catch (error) { status.textContent = error.message; status.dataset.error = 'true'; }
             finally { button.disabled = false; }
         });
@@ -19245,7 +19249,7 @@ const appLogic = {
         const signal = options.signal || state.abortController?.signal;
 
         if (!modelName) {
-            throw new Error("校正用モデルが設定されていません。");
+            throw new Error("校正モデルが設定されていません。");
         }
 
         if (provider === 'openrouter' || provider === 'zai') {
@@ -20360,7 +20364,7 @@ const appLogic = {
             this.freezeExecutionSettings();
         } catch (error) {
             if (error.name === 'AbortError') return;
-            const message = error?.message || '基本モデルの設定が無効です。設定画面で基本モデルを選び直してください。';
+            const message = error?.message || '使用モデルの設定が無効です。「API・モデル」で選び直してください。';
             await uiUtils.showCustomAlert(message);
             return;
         }
@@ -20436,12 +20440,12 @@ const appLogic = {
 
             if (this.showsSendExecutionV136(preparation)) window.informationUi?.refresh();
 
-            // --- 自動学習トリガー ---
+            // --- 自動記憶トリガー ---
             const interval = parseInt(preparation.settings.memoryAutoSaveInterval, 10);
             // ユーザーの発言回数をカウント
             const userMessageCount = preparation.messages.filter(m => m.role === 'user').length;
             if (preparation.settings.enableMemory && preparation.memoryEnabled && interval > 0 && userMessageCount > 0 && userMessageCount % interval === 0) {
-                console.log(`[Memory] ユーザーの発言数が ${userMessageCount} 回に達したため、自動学習を開始します。`);
+                console.log(`[Memory] ユーザーの発言数が ${userMessageCount} 回に達したため、自動記憶を開始します。`);
                 this.triggerAutoMemorySave(preparation); // awaitを付けずに実行 (Fire-and-forget)
             }
             // -------------------------
@@ -20812,11 +20816,11 @@ const appLogic = {
     // アプリを更新 (キャッシュクリア)
     async updateApp() {
         if (!('serviceWorker' in navigator)) {
-            await uiUtils.showCustomAlert("お使いのブラウザはService Workerをサポートしていません。");
+            await uiUtils.showCustomAlert("このブラウザではアプリのファイルを再取得できません（Service Worker非対応）。");
             return;
         }
         
-        const confirmed = await uiUtils.showCustomConfirm("アプリのキャッシュをクリアして最新版を再取得しますか？ (ページがリロードされます)");
+        const confirmed = await uiUtils.showCustomConfirm("アプリのファイルを取得し直し、ページを再読み込みしますか？");
         if (!confirmed) return;
 
         try {
@@ -20828,30 +20832,30 @@ const appLogic = {
                 registration.active.postMessage({ action: 'clearCache' });
 
             } else {
-                await uiUtils.showCustomAlert("アクティブなService Workerが見つかりませんでした。ページを強制的に再読み込みします。");
+                await uiUtils.showCustomAlert("アプリのファイルを再取得できないため、ページを再読み込みします。Service Workerが動作していません。");
                 window.location.reload(true);
             }
         } catch (error) {
             console.error("Service Workerの処理中にエラー:", error);
-            await uiUtils.showCustomAlert(`Service Workerの処理中にエラーが発生しました。ページを強制的に再読み込みします。\nエラー: ${error.message}`);
+            await uiUtils.showCustomAlert(`アプリのファイルを再取得できないため、ページを再読み込みします。\n${error.message}`);
             window.location.reload(true);
         }
     },
 
     // 全データ削除の確認と実行
     async confirmClearAllData() {
-        const confirmed = await uiUtils.showCustomConfirm("本当にすべてのデータ（チャット履歴、プロファイル、画像、設定、共通ファイルと原本の全版）を削除しますか？この操作は元に戻せません。");
+        const confirmed = await uiUtils.showCustomConfirm("このブラウザのチャット履歴、プロファイル、記憶、画像、設定、共通ファイルの全版、プロジェクトなどを削除します。\n\nDropboxに保存されたデータは残り、このブラウザの連携は解除されます。\n\nこの操作は元に戻せません。必要なデータは先にバックアップしてください。削除しますか？");
         if (confirmed) {
             try {
                 uiUtils.revokeExistingObjectUrl();
                 await dbUtils.clearAllData();
-                await uiUtils.showCustomAlert("すべてのデータが削除されました。アプリをリセットします。");
+                await uiUtils.showCustomAlert("このブラウザのデータを削除しました。アプリを再読み込みします。");
 
                 // ページをリロードして、完全にクリーンな状態で再起動するのが最も確実
                 window.location.reload();
 
             } catch (error) {
-                await uiUtils.showCustomAlert(`データ削除中にエラーが発生しました: ${error}`);
+                await uiUtils.showCustomAlert(`このブラウザのデータを削除できませんでした。\n${error}`);
             }
         }
     },
@@ -21382,7 +21386,7 @@ const appLogic = {
         fallback.remove();
 
         if (!succeeded) {
-            throw new Error('クリップボードへのコピーに失敗しました。');
+            throw new Error('ログをコピーできませんでした。');
         }
     },
 
@@ -23052,7 +23056,7 @@ const appLogic = {
             this.markAsDirtyAndSchedulePush(true);
             uiUtils.updateProfileSwitcherUI();
             await this.switchProfile(id);
-            await uiUtils.showCustomAlert(`プロファイル「${saved.name}」をインポートしました。`);
+            await uiUtils.showCustomAlert(`プロファイル「${saved.name}」を追加しました。`);
         } catch (error) {
             await uiUtils.showCustomAlert(`プロファイルのインポートに失敗しました: ${error.message}`);
         } finally {
@@ -23066,7 +23070,7 @@ const appLogic = {
             elements.assetCountDisplay.textContent = `${assets.length}枚`;
         } catch (error) {
             console.error("アセット数の更新に失敗:", error);
-            elements.assetCountDisplay.textContent = "取得できません";
+            elements.assetCountDisplay.textContent = "件数を取得できません";
         }
     },
 
@@ -23111,7 +23115,7 @@ const appLogic = {
             const assets = await dbUtils.getAllAssets();
             if (assets.length === 0) {
                 uiUtils.hideProgressDialog();
-                return uiUtils.showCustomAlert("エクスポートするアセットがありません。");
+                return uiUtils.showCustomAlert("エクスポートする画像がありません。");
             }
 
             uiUtils.updateProgressMessage('Zipファイルを生成中...');
@@ -23154,7 +23158,7 @@ const appLogic = {
 
         } catch (error) {
             console.error("アセットのエクスポートに失敗:", error);
-            await uiUtils.showCustomAlert(`エクスポート中にエラーが発生しました: ${error.message}`);
+            await uiUtils.showCustomAlert(`画像をエクスポートできませんでした。\n${error.message}`);
         } finally {
             uiUtils.hideProgressDialog();
         }
@@ -23163,7 +23167,7 @@ const appLogic = {
     handleAssetImport: async function(file) {
         if (!file) return;
         if (typeof JSZip === 'undefined') {
-            return uiUtils.showCustomAlert("Zip処理ライブラリが読み込まれていません。");
+            return uiUtils.showCustomAlert("ZIPを処理する機能を読み込めませんでした。");
         }
 
         uiUtils.showProgressDialog('Zipファイルを展開中...');
@@ -23186,7 +23190,7 @@ const appLogic = {
                     console.log(`[Import] manifestから ${assetNameMap.size} 件のアセット定義を読み込みました。`);
                 } catch (e) {
                     console.error("[Import] manifest.jsonのパースに失敗しました。", e);
-                    await uiUtils.showCustomAlert("manifest.jsonの形式が正しくありません。簡易モードで続行します。");
+                    await uiUtils.showCustomAlert("画像の一覧情報（manifest.json）を読めなかったため、ZIP内の画像からインポートを続けます。");
                 }
             } else {
                 console.log("[Import] manifest.jsonが見つかりません。簡易モードで処理します。");
@@ -23206,7 +23210,7 @@ const appLogic = {
 
             if (assetsToImport.length === 0) {
                 uiUtils.hideProgressDialog();
-                return uiUtils.showCustomAlert("Zipファイル内にインポート可能な画像が見つかりませんでした。");
+                return uiUtils.showCustomAlert("ZIPにインポートできる画像がありません。");
             }
             console.log(`[Import] ${assetsToImport.length}件のインポート対象画像をリストアップしました。`);
 
@@ -23218,7 +23222,7 @@ const appLogic = {
             for (let i = 0; i < assetsToImport.length; i++) {
                 const item = assetsToImport[i];
                 let assetName = item.name;
-                uiUtils.updateProgressMessage(`アセットを処理中 (${i + 1}/${assetsToImport.length}): ${assetName}`);
+                uiUtils.updateProgressMessage(`画像をインポート中（${i + 1}/${assetsToImport.length}）／${assetName}`);
 
                 const existingAsset = await dbUtils.getAsset(assetName);
                 
@@ -23228,7 +23232,7 @@ const appLogic = {
                         uiUtils.hideProgressDialog(); // 確認ダイアログ表示のため一時的に隠す
                         const userDecision = await this.showAssetConflictDialog(assetName);
                         if (userDecision.choice === 'cancel') { importCancelled = true; break; }
-                        uiUtils.showProgressDialog(`アセットを処理中 (${i + 1}/${assetsToImport.length}): ${assetName}`); // 再表示
+                        uiUtils.showProgressDialog(`画像をインポート中（${i + 1}/${assetsToImport.length}）／${assetName}`); // 再表示
                         conflictChoice = userDecision.choice;
                         applyToAll = userDecision.applyToAll;
                         console.log(`[Import] ユーザーの選択: ${conflictChoice}, 全てに適用: ${applyToAll}`);
@@ -23259,7 +23263,9 @@ const appLogic = {
             }
             
             uiUtils.hideProgressDialog();
-            await uiUtils.showCustomAlert(`${importedCount}件のアセットを取り込み、インポート処理を${importCancelled ? '中止' : '完了'}しました。`);
+            await uiUtils.showCustomAlert(importCancelled
+                ? `インポートを中止しました。追加済みの画像は${importedCount}件です。`
+                : `画像を${importedCount}件インポートしました。`);
             await this.updateAssetCount();
 
             if (importedCount > 0) {
@@ -23268,7 +23274,7 @@ const appLogic = {
 
         } catch (error) {
             console.error("アセットのインポートに失敗:", error);
-            await uiUtils.showCustomAlert(`インポート中にエラーが発生しました: ${error.message}`);
+            await uiUtils.showCustomAlert(`画像をインポートできませんでした。\n${error.message}`);
         } finally {
             uiUtils.hideProgressDialog();
         }
@@ -23282,7 +23288,7 @@ const appLogic = {
             container.innerHTML = ''; // コンテナをクリア
 
             if (assets.length === 0) {
-                container.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">保存されているアセットはありません。</p>';
+                container.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">保存済み画像はありません。</p>';
                 elements.assetManagementDialog.showModal();
                 return;
             }
@@ -23313,7 +23319,7 @@ const appLogic = {
                 const detailsSpan = document.createElement('span');
                 detailsSpan.className = 'asset-details';
                 const createdDate = new Date(asset.createdAt).toLocaleString('ja-JP');
-                detailsSpan.textContent = `追加日: ${createdDate}`;
+                detailsSpan.textContent = `追加日時　${createdDate}`;
 
                 infoDiv.appendChild(nameSpan);
                 infoDiv.appendChild(detailsSpan);
@@ -23345,13 +23351,13 @@ const appLogic = {
 
         } catch (error) {
             console.error("アセット管理ダイアログの表示に失敗:", error);
-            await uiUtils.showCustomAlert("アセットの読み込みに失敗しました。");
+            await uiUtils.showCustomAlert("保存済み画像を読み込めませんでした。");
         }
     },
 
 
     async confirmDeleteAsset(assetName) {
-        const confirmed = await uiUtils.showCustomConfirm(`アセット「${assetName}」を削除しますか？\nこの操作は元に戻せません。`);
+        const confirmed = await uiUtils.showCustomConfirm(`画像「${assetName}」を削除しますか？\nこの操作は元に戻せません。`);
         if (confirmed) {
             try {
                 await assetDB.delete(assetName);
@@ -23364,7 +23370,7 @@ const appLogic = {
 
             } catch (error) {
                 console.error(`アセット「${assetName}」の削除に失敗:`, error);
-                await uiUtils.showCustomAlert("アセットの削除に失敗しました。");
+                await uiUtils.showCustomAlert("保存済み画像を削除できませんでした。");
             }
         }
     },
@@ -23372,11 +23378,11 @@ const appLogic = {
     async confirmDeleteAllAssets() {
         const assets = await dbUtils.getAllAssets();
         if (assets.length === 0) {
-            await uiUtils.showCustomAlert("削除するアセットはありません。");
+            await uiUtils.showCustomAlert("削除する保存済み画像はありません。");
             return;
         }
 
-        const confirmed = await uiUtils.showCustomConfirm(`保存されている ${assets.length} 個のすべてのアセットを削除しますか？\nこの操作は元に戻せません。`);
+        const confirmed = await uiUtils.showCustomConfirm(`一覧の画像${assets.length}件をすべて削除しますか？\nこの操作は元に戻せません。`);
         if (confirmed) {
             try {
                 await new Promise((resolve, reject) => {
@@ -23422,7 +23428,7 @@ const appLogic = {
 
             } catch (error) {
                 console.error("すべてのアセットの削除に失敗:", error);
-                await uiUtils.showCustomAlert("すべてのアセットの削除に失敗しました。");
+                await uiUtils.showCustomAlert("保存済み画像を一括削除できませんでした。");
             }
         }
     },
@@ -23430,7 +23436,7 @@ const appLogic = {
 
     async showAssetConflictDialog(assetName) {
         const dialog = elements.assetConflictDialog;
-        elements.assetConflictMessage.textContent = `アセット「${assetName}」は既に存在します。どうしますか？`;
+        elements.assetConflictMessage.textContent = `「${assetName}」はすでに保存されています。`;
         elements.assetConflictApplyAll.checked = false;
         const actionArea = dialog.querySelector('.dialog-actions-main');
         const listener = event => {
@@ -23524,7 +23530,7 @@ const appLogic = {
             elements.memoryManagementDialog.showModal();
         } catch (error) {
             console.error('記憶を読み込めませんでした:', error);
-            await uiUtils.showCustomAlert('記憶の読み込みに失敗しました。');
+            await uiUtils.showCustomAlert('記憶を読み込めませんでした。');
         }
     },
 
@@ -23574,7 +23580,7 @@ const appLogic = {
         } catch (error) {
             console.error('記憶を保存できませんでした:', error);
             if (profileId === state.activeProfileId) {
-                await uiUtils.showCustomAlert(error?.message || '記憶を保存できませんでした。');
+                await uiUtils.showCustomAlert(error?.message || '記憶の変更を保存できませんでした。');
                 await this.loadMemoryManagement(profileId).catch(() => {});
             }
             return false;
@@ -23593,7 +23599,7 @@ const appLogic = {
     async editMemoryItem(index, item, profileId) {
         this.memoryEditDrafts ||= new Map();
         const key = JSON.stringify([profileId, index, item]);
-        const edited = await uiUtils.showCustomPrompt('記憶を編集:', this.memoryEditDrafts.get(key) ?? item);
+        const edited = await uiUtils.showCustomPrompt('記憶を編集', this.memoryEditDrafts.get(key) ?? item);
         const text = edited?.trim();
         if (text === undefined) return;
         if (text && text !== item && !await this.updateMemoryItem(profileId, index, item, text)) {
@@ -23602,7 +23608,7 @@ const appLogic = {
     },
 
     async deleteMemoryItem(index, item, profileId) {
-        if (await uiUtils.showCustomConfirm(`以下の記憶を削除しますか？\n\n「${item}」`)) {
+        if (await uiUtils.showCustomConfirm(`この記憶を削除しますか？\n\n「${item}」`)) {
             await this.updateMemoryItem(profileId, index, item);
         }
     },
@@ -23621,7 +23627,7 @@ const appLogic = {
             const items = (await dbUtils.getMemory(profileId))?.items || [];
             if (profileId !== state.activeProfileId) return;
             if (!items.length) return await uiUtils.showCustomAlert('削除する記憶はありません。');
-            if (!await uiUtils.showCustomConfirm(`現在のプロファイルの記憶 ${items.length} 件をすべて削除しますか？`)) return;
+            if (!await uiUtils.showCustomConfirm(`現在のプロファイルの記憶${items.length}件をすべて削除しますか？`)) return;
             await this.updateMemoryItems(profileId, current => {
                 if (current.length !== items.length || current.some((item, i) => item !== items[i]))
                     throw new Error('確認後に記憶が更新されました。最新の一覧を確認してください。');
@@ -23629,7 +23635,7 @@ const appLogic = {
             });
         } catch (error) {
             console.error('記憶を読み込めませんでした:', error);
-            await uiUtils.showCustomAlert('記憶の読み込みに失敗しました。');
+            await uiUtils.showCustomAlert('記憶を読み込めませんでした。');
         }
     },
 
@@ -23830,7 +23836,7 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
             const summaryText = await this.callAuxiliaryApiV136(memoryConfig, requestBody);
 
             if (!summaryText) {
-                console.warn("[Memory] 自動学習による要約結果が空でした。");
+                console.warn("[Memory] 自動記憶による要約結果が空でした。");
                 return;
             }
 
@@ -23848,10 +23854,10 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
                 const uniqueNewItems = newItems.filter(item => !existingItems.has(item));
                 if (!uniqueNewItems.length) return;
                 const added = await dbUtils.appendExtractedMemory(profileId, uniqueNewItems, source);
-                if (added) console.log(`[Memory] 自動学習により、${added}件の新しい記憶を追加しました。`);
+                if (added) console.log(`[Memory] 自動記憶により、${added}件の新しい記憶を追加しました。`);
             }
         } catch (error) {
-            console.error("[Memory] 自動学習プロセスの実行中にエラーが発生しました:", error);
+            console.error("[Memory] 自動記憶プロセスの実行中にエラーが発生しました:", error);
         }
     },
 
@@ -24640,7 +24646,7 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
             return;
         }
         if (!this.getSummaryModelRefForExecution()) {
-            await uiUtils.showCustomAlert('設定画面で要約用モデルを選択してください。');
+            await uiUtils.showCustomAlert('設定画面で要約モデルを選択してください。');
             return;
         }
 
@@ -25468,15 +25474,15 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
                 DocumentLibrary.request(tx.objectStore(SyncJournal.store).getAll(IDBKeyRange.bound('conflict-backup:', 'conflict-backup:\uffff'))));
             backups.sort((a, b) => b.createdAt - a.createdAt);
             if (!backups.length) return uiUtils.showCustomAlert('保存済みの競合バックアップがありません。');
-            const message = '番号と保存元（端末: 1、Dropbox: 2）を「1-2」のように入力してください。\n' +
-                'バックアップは全データの復元形式です。現在の履歴を上書きしないよう、別のブラウザ環境で確認できます。\n\n' +
+            const message = '一覧の番号と保存元（このブラウザ＝1、Dropbox＝2）をハイフンでつないで入力してください。例の「1-2」は、一覧の1番にあるDropbox側のバックアップです。\n' +
+                'バックアップはアプリのデータ復元に使うJSONファイルです。別のブラウザ環境で復元すると、現在の履歴を上書きせずに確認できます。\n\n' +
                 backups.map((row, i) => `${i + 1}. ${new Date(row.createdAt).toLocaleString('ja-JP')}`).join('\n');
             const choice = (await uiUtils.showCustomPrompt(message))?.trim().match(/^(\d+)-([12])$/);
             const backup = choice && backups[Number(choice[1]) - 1];
             if (backup) this.downloadBackupBlob(choice[2] === '1' ? backup.deviceBackup : backup.cloudBackup,
                 `chatai-conflict-${backup.createdAt}-${choice[2] === '1' ? 'device' : 'dropbox'}.json`);
         } catch (error) {
-            await uiUtils.showCustomAlert('競合バックアップを取り出せませんでした。');
+            await uiUtils.showCustomAlert('競合バックアップをダウンロードできませんでした。');
         }
     },
 
@@ -25508,7 +25514,7 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
     },
 
     async handleFullBackupExport() {
-        uiUtils.showProgressDialog('全データのバックアップを作成中...');
+        uiUtils.showProgressDialog('バックアップを作成中…');
         try {
             const backup = await this.createFullBackup();
             this.downloadBackupBlob(backup, `chatai-backup-${new Date().toISOString().slice(0, 10)}.json`);
@@ -25522,7 +25528,7 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
 
     async handleFullBackupImport(file) {
         if (state.sync.isSyncing || this.dropboxSyncTask) {
-            await uiUtils.showCustomAlert('同期または復元が終わってからお試しください。');
+            await uiUtils.showCustomAlert('同期または復元が完了してからお試しください。');
             return;
         }
         state.sync.isSyncing = true;
@@ -25533,7 +25539,7 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
             if (restored) window.location.reload();
         } catch (error) {
             uiUtils.hideProgressDialog();
-            await uiUtils.showCustomAlert(`復元できませんでした。\n${error.message}`);
+            await uiUtils.showCustomAlert(`バックアップから復元できませんでした。\n${error.message}`);
         } finally {
             state.sync.isSyncing = false;
             if (restored) this.pauseDropboxChecks();
@@ -25549,24 +25555,24 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
         const envelope = JSON.parse(json);
         SettingsV136.assertCompatible(envelope);
         const message = envelope.data.documentLibrary
-            ? 'チャット、設定、画像、メモリ、共通ファイル（原本・旧版・紐づけ）をバックアップの内容で置き換えます。'
+            ? 'このブラウザのチャット、プロファイル、設定、画像、記憶、共通ファイル（原本、過去の版、関連付け）を、バックアップの内容で置き換えます。'
             : 'このバックアップには共通ファイルの情報がありません。ファイル原本と版は保持します。チャットなどを置き換えるため、現在のチャットとファイルの紐づけは解除されます。';
         const legacy = !Object.hasOwn(envelope.data, 'projectData');
         const projectWarning = legacy
             ? 'このバックアップにはプロジェクト情報がありません。復元すると現在のプロジェクト、チャットの所属、共有ファイルの関連付けが失われます。'
             : 'プロジェクト、チャットの所属、共有ファイルの関連付けもバックアップの内容で置き換えます。';
-        if (!await uiUtils.showCustomConfirm(`${message}\n\n${projectWarning}\n\n必要なデータは先にバックアップしてください。復元しますか？`)) return;
+        if (!await uiUtils.showCustomConfirm(`${message}\n\n${projectWarning}\n\n現在のデータが必要な場合は、先にバックアップしてください。Dropboxと連携している場合、復元後の変更が同期先にも反映されることがあります。復元しますか？`)) return;
         await this.importDataFromString(json, { source: 'file', libraryBefore, projectsBefore, chatSyncBefore,
             allowLegacyProjectClear: legacy });
         uiUtils.hideProgressDialog();
         state.sync.isDirty = true;
-        await uiUtils.showCustomAlert('バックアップを復元しました。アプリを再起動します。');
+        await uiUtils.showCustomAlert('バックアップを復元しました。アプリを再読み込みします。');
         return true;
     },
 
     async importDataFromString(jsonString, options = {}) {
         console.log("[Data Import V2] 文字列からのデータインポートを開始します。");
-        uiUtils.showProgressDialog('インポートデータを準備中...');
+        uiUtils.showProgressDialog(options.source === 'file' ? '復元データを準備中…' : '同期データを準備中…');
     
         try {
             const libraryBefore = options.libraryBefore ?? await dbUtils.getDocumentLibrarySyncState();
@@ -25756,23 +25762,23 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
             const lastSyncSetting = await dbUtils.getSetting('lastSyncTimestamp');
             if (lastSyncSetting && lastSyncSetting.value) {
                 const date = new Date(lastSyncSetting.value);
-                elements.lastSyncTimeDisplay.textContent = `最終同期: ${date.toLocaleString('ja-JP')}`;
+                elements.lastSyncTimeDisplay.textContent = `最終同期　${date.toLocaleString('ja-JP')}`;
             } else {
-                elements.lastSyncTimeDisplay.textContent = `最終同期: なし`;
+                elements.lastSyncTimeDisplay.textContent = `最終同期　未同期`;
             }
 
             const token = tokenData.value;
             const accountKey = token.account_id ?? token.refresh_token ?? token.access_token;
             if (fetchAccount && this.dropboxAccountKey !== accountKey) {
                 this.dropboxAccountKey = accountKey;
-                elements.dropboxUserName.textContent = '確認中…';
+                elements.dropboxUserName.textContent = 'アカウント名を確認中…';
                 void window.dropboxApi.testConnection().then(accountInfo => {
                     if (this.dropboxAccountKey === accountKey) elements.dropboxUserName.textContent = accountInfo.name.display_name;
                 }).catch(error => {
                     console.warn('Dropboxユーザー情報を取得できませんでした:', error);
                     if (this.dropboxAccountKey === accountKey) {
                         this.dropboxAccountKey = null;
-                        elements.dropboxUserName.textContent = '不明なユーザー';
+                        elements.dropboxUserName.textContent = 'アカウント名を取得できませんでした';
                     }
                 });
             }
@@ -25813,7 +25819,7 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
 
         if (state.sync.lastError) {
             errorMessageEl.textContent = state.sync.lastError.message;
-            errorTimestampEl.textContent = `発生日時: ${new Date(state.sync.lastError.timestamp).toLocaleString('ja-JP')}`;
+            errorTimestampEl.textContent = `発生日時　${new Date(state.sync.lastError.timestamp).toLocaleString('ja-JP')}`;
             errorDisplay.classList.remove('hidden');
         } else {
             errorDisplay.classList.add('hidden');
@@ -25828,13 +25834,13 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
         const statusMap = {
             'not-connected': { text: '未連携', icon: 'cloud_off' },
             'idle': { text: '同期済み', icon: 'cloud_done' },
-            'dirty': { text: '要同期', icon: 'cloud_upload' },
+            'dirty': { text: '未同期の変更あり', icon: 'cloud_upload' },
             'pending': { text: '同期を保留中', icon: 'schedule' },
-            'conflict': { text: 'データ競合で同期待機', icon: 'cloud_alert' },
-            'retry': { text: '通信回復を待機中', icon: 'schedule' },
-            'auth': { text: 'Dropboxに再接続が必要', icon: 'cloud_alert' },
+            'conflict': { text: '競合の解決待ち', icon: 'cloud_alert' },
+            'retry': { text: '通信の回復待ち', icon: 'schedule' },
+            'auth': { text: 'Dropboxとの再連携が必要', icon: 'cloud_alert' },
             'offline': { text: 'オフライン', icon: 'cloud_off' },
-            'syncing': { text: '同期中...', icon: 'cloud_sync' },
+            'syncing': { text: '同期中…', icon: 'cloud_sync' },
             'error': { text: '同期エラー', icon: 'cloud_alert' }
         };
 
@@ -26018,10 +26024,10 @@ ${SettingsV136.MEMORY_EXTRACTION_OUTPUT_FORMAT}
     
             try {
                 await navigator.clipboard.writeText(textToCopy);
-                await uiUtils.showCustomAlert("ログをクリップボードにコピーしました。");
+                await uiUtils.showCustomAlert("ログをコピーしました。");
             } catch (err) {
                 console.error('クリップボードへのコピーに失敗:', err);
-                await uiUtils.showCustomAlert("クリップボードへのコピーに失敗しました。");
+                await uiUtils.showCustomAlert("ログをコピーできませんでした。");
             }
         },
 
@@ -26340,7 +26346,7 @@ const chatHistoryActions = {
             ? '\n\n現在開いているチャットも含まれています。\n削除後は新規チャット画面へ移動します。'
             : '';
         const confirmed = await uiUtils.showCustomConfirm(
-            `選択した${normalizedIds.length}件の履歴を削除しますか？\nこの操作は元に戻せません。${currentNotice}`
+            `選択した${normalizedIds.length}件の履歴を削除しますか？\nDropboxと連携している場合、同期先でも削除されます。\nこの操作は元に戻せません。${currentNotice}`
         );
         if (!confirmed || !isCurrent()) return { ok: false, cancelled: true, successfulIds: [], failures: [] };
 

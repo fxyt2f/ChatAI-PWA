@@ -390,6 +390,7 @@ def run(client, url, screenshots=None):
         capture('mobile-appearance')
         client.call('Emulation.setTouchEmulationEnabled', {'enabled': True})
         open_color('header-color-input')
+        wait("!settingsUiV136.colorPicker.dialog.classList.contains('animating')", 'The touch dialog has settled')
         capture('mobile-light-color-picker')
         preset_point = ev("""(() => {
             const r = document.querySelector('.settings-color-preset[data-color="#ffffff"]').getBoundingClientRect();
@@ -400,18 +401,49 @@ def run(client, url, screenshots=None):
         wait("settingsUiV136.colorPicker.hex.value === '#ffffff' && state.globalSettingsV136.theme.headerColor === '#457123'",
              'Touch preset selection changes only the draft')
         surface = ev("""(() => { const r = document.querySelector('.settings-color-plane').getBoundingClientRect();
-            return [{x:r.left + r.width * .25,y:r.top + r.height * .3},{x:r.left+r.width*.75,y:r.top+r.height*.5}]; })()""")
+            return {
+                inside: {x:r.left + r.width * .25,y:r.top + r.height * .3},
+                right: {x:r.right,y:r.top + r.height * .5},
+                outside: {x:r.right + 8,y:r.top - 8}
+            }; })()""")
         scroll_before = ev("settingsUiV136.detail.scrollTop")
-        client.call('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':surface[:1]})
-        client.call('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':surface[1:]})
+        client.call('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[surface['inside']]})
+        client.call('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[surface['right']]})
+        client.call('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[surface['outside']]})
+        wait("settingsUiV136.colorPicker.hsv.s === 1 && settingsUiV136.colorPicker.hsv.v === 1",
+             'Drag beyond the plane clamps to its corner')
+        edge_color = ev('settingsUiV136.colorPicker.hex.value')
         client.call('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
-        assert ev(f"""settingsUiV136.colorPicker.hex.value !== '#ffffff' &&
+        assert ev(f"""settingsUiV136.colorPicker.hex.value === {json.dumps(edge_color)} &&
             state.globalSettingsV136.theme.headerColor === '#457123' &&
             settingsUiV136.detail.scrollTop === {scroll_before} && location.hash === '#settings/appearance'""")
-        before_cancel = ev('settingsUiV136.colorPicker.hex.value')
-        client.call('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':surface[:1]})
+        client.call('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[surface['inside']]})
+        client.call('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[surface['right']]})
+        wait("settingsUiV136.colorPicker.hsv.s === 1 && Math.abs(settingsUiV136.colorPicker.hsv.v - .5) < .01",
+             'A new touch reaches the edge of the plane')
+        interrupted_color = ev('settingsUiV136.colorPicker.hex.value')
+        assert interrupted_color != edge_color
         client.call('Input.dispatchTouchEvent', {'type':'touchCancel','touchPoints':[]})
-        assert ev(f"settingsUiV136.colorPicker.hex.value === {json.dumps(before_cancel)}")
+        wait(f"""settingsUiV136.colorPicker.gesture === null &&
+            settingsUiV136.colorPicker.hex.value === {json.dumps(interrupted_color)}""",
+             'Touch cancellation keeps the last color and ends the drag')
+        client.call('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[surface['inside']]})
+        wait(f"""settingsUiV136.colorPicker.gesture !== null &&
+            settingsUiV136.colorPicker.hex.value !== {json.dumps(interrupted_color)}""",
+             'Touch selection resumes after interruption')
+        client.call('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[surface['outside']]})
+        wait(f"settingsUiV136.colorPicker.hex.value === {json.dumps(edge_color)}",
+             'The resumed drag reaches the edge with pointer capture active')
+        new_color = ev("""(() => {
+            const picker = settingsUiV136.colorPicker;
+            picker.plane.releasePointerCapture(picker.gesture.id);
+            return picker.hex.value;
+        })()""")
+        client.call('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[surface['inside']]})
+        client.call('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+        wait(f"""settingsUiV136.colorPicker.gesture === null &&
+            settingsUiV136.colorPicker.hex.value === {json.dumps(new_color)}""",
+             'Loss of pointer capture keeps the last color and ends the drag')
         assert ev("""(() => {
             const hue = document.querySelector('.settings-hue'), old = document.getElementById('settings-color-hex').value;
             hue.value = (Number(hue.value) + 180) % 360; hue.dispatchEvent(new Event('input', {bubbles:true}));
@@ -426,6 +458,16 @@ def run(client, url, screenshots=None):
         })()""", 'The dialog remains scrollable when the visible viewport shrinks')
         client.call('Emulation.setDeviceMetricsOverride', {'width':390,'height':844,'deviceScaleFactor':1,'mobile':True})
         finish_color('cancel')
+        assert ev("state.globalSettingsV136.theme.headerColor === '#457123'")
+        open_color('header-color-input')
+        wait("!settingsUiV136.colorPicker.dialog.classList.contains('animating')", 'The reopened touch dialog has settled')
+        client.call('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[surface['inside']]})
+        client.call('Input.dispatchTouchEvent', {'type':'touchCancel','touchPoints':[]})
+        selected = ev('settingsUiV136.colorPicker.hex.value')
+        assert selected != '#457123'
+        finish_color()
+        wait(f"state.globalSettingsV136.theme.headerColor === {json.dumps(selected)}",
+             'OK saves the color retained after an interrupted touch')
         client.call('Emulation.setTouchEmulationEnabled', {'enabled': False})
         ev("document.querySelector('#settings-detail').scrollTop = 240")
         saved_top = ev("document.querySelector('#settings-detail').scrollTop")

@@ -19,7 +19,7 @@
         'reset-send-button-color-btn': 'sendButtonColor', 'reset-other-button-color-btn': 'otherButtonColor', 'reset-user-message-color-btn': 'userMessageColor' };
     const $ = id => document.getElementById(id);
     const modelDefault = SettingsV136.MODEL_DEFAULT_EFFORT;
-    const levelName = (value, capability) => value === modelDefault ? 'モデル既定'
+    const levelName = (value, capability) => value === modelDefault ? 'モデルの既定値'
         : value === 'none' ? 'オフ'
         : value === 'xhigh' && capability?.source === 'inferred' ? 'Extra High'
         : value ? value.charAt(0).toUpperCase() + value.slice(1) : '';
@@ -104,7 +104,7 @@
             };
             this.plane.addEventListener('pointerdown', event => {
                 if (this.gesture || event.button !== 0) return;
-                this.gesture = { id: event.pointerId, hsv: this.hsv, color: this.color, reset: this.reset };
+                this.gesture = { id: event.pointerId };
                 this.plane.setPointerCapture(event.pointerId);
                 pointer(event);
             });
@@ -118,9 +118,7 @@
             });
             for (const type of ['pointercancel', 'lostpointercapture']) this.plane.addEventListener(type, event => {
                 if (this.gesture?.id !== event.pointerId) return;
-                const { hsv, color, reset } = this.gesture;
                 this.gesture = null;
-                this.render(color, hsv, true, reset);
             });
             this.plane.addEventListener('keydown', event => {
                 const axis = { ArrowLeft: ['s', -1], ArrowRight: ['s', 1], ArrowDown: ['v', -1], ArrowUp: ['v', 1] }[event.key];
@@ -131,7 +129,7 @@
             });
         }
         validateHex(valid) {
-            this.hex.setCustomValidity(valid ? '' : 'HEXカラーコードを入力してください。');
+            this.hex.setCustomValidity(valid ? '' : 'HEXカラーコードを入力してください（例：#336699）。');
             this.hex.setAttribute('aria-invalid', String(!valid));
         }
         selectHex(hex, write = true, reset = false) {
@@ -352,6 +350,7 @@
             super.selectCategory(category, push);
         }
         leave() {
+            if (this.popover?.classList.contains('settings-help-popover')) this.closePopover(false);
             this.setApiReorderMode(false);
             super.leave();
         }
@@ -396,6 +395,7 @@
             this.prepareSettingsLayout();
             this.colorPicker = new SettingsColorPicker(this.ui);
             this.prepareSettingsRows();
+            this.prepareInfoChips();
             this.prepareColorRows();
             $('api-reorder-btn').addEventListener('click', event => {
                 this.setApiReorderMode(event.currentTarget.getAttribute('aria-pressed') !== 'true');
@@ -426,14 +426,39 @@
             });
             document.addEventListener('pointerdown', event => {
                 this.setInputMode('pointer');
+                this.helpPress = null;
+                if (this.popover?.classList.contains('settings-help-popover')) {
+                    if (event.isPrimary && event.button === 0 && !this.popover.contains(event.target) &&
+                        !this.anchor.contains(event.target)) {
+                        this.helpPress = { panel: this.popover, id: event.pointerId, x: event.clientX, y: event.clientY };
+                    }
+                    return;
+                }
                 if (this.popover && !this.popover.profileSwitchPending &&
                     !this.popover.contains(event.target) && !this.anchor?.contains(event.target)) this.closePopover(false);
             });
+            document.addEventListener('pointermove', event => {
+                const press = this.helpPress;
+                if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) {
+                    this.helpPress = null;
+                }
+            });
+            document.addEventListener('pointercancel', event => {
+                if (this.helpPress?.id === event.pointerId) this.helpPress = null;
+            });
+            document.addEventListener('click', event => {
+                const press = this.helpPress;
+                this.helpPress = null;
+                if (!this.popover?.classList.contains('settings-help-popover') ||
+                    this.popover.contains(event.target) || this.anchor.contains(event.target)) return;
+                if (event.detail === 0 || press?.panel === this.popover) this.closePopover(false);
+            }, true);
             document.addEventListener('keydown', event => {
                 this.setInputMode('keyboard');
                 if (!this.popover || this.popover instanceof HTMLDialogElement) return;
                 if (event.isComposing || this.popover.profileSearchComposing) return;
                 if (event.key === 'Escape') { event.preventDefault(); this.closePopover(true); }
+                if (this.popover?.classList.contains('settings-help-popover')) return;
                 if (event.key === 'Tab' && this.popover.classList.contains('settings-choice-popover')) this.closePopover(true);
                 else if (event.key === 'Tab' && !this.popover.refreshProfiles) this.closePopover(false);
             });
@@ -444,6 +469,7 @@
                 else this.positionPopover();
             });
             document.addEventListener('scroll', event => {
+                this.helpPress = null;
                 if (!this.popover?.layoutProfiles || !this.popover.contains(event.target)) position();
             }, true);
             window.visualViewport?.addEventListener('resize', position);
@@ -471,7 +497,8 @@
                 if (type === 'chat' || type === 'capabilities') {
                     this.renderExecution();
                     if (this.popover?.refreshThinking) this.popover.refreshThinking();
-                    else if (type === 'chat' && this.popover && !this.popover.refreshProfiles) this.closePopover(this.popover.contains(document.activeElement));
+                    else if (type === 'chat' && this.popover && !this.popover.refreshProfiles &&
+                        !this.popover.classList.contains('settings-help-popover')) this.closePopover(this.popover.contains(document.activeElement));
                 } else {
                     if (type === 'global') this.syncGlobalForms();
                     if (type === 'profile') this.popover?.refreshProfiles?.();
@@ -593,6 +620,33 @@
                 note.remove();
                 return inline;
             });
+        }
+        prepareInfoChips() {
+            for (const label of this.detail.querySelectorAll('[data-settings-help]')) {
+                const template = $(label.dataset.settingsHelp);
+                const title = label.textContent.trim().replace(/[:：]$/, '');
+                const chip = this.ui.createInfoChip(`${title}の詳細`, window.DocumentLibraryUI.createIcon('info'));
+                chip.classList.add('settings-info-chip');
+                chip.setAttribute('aria-haspopup', 'dialog');
+                chip.setAttribute('aria-expanded', 'false');
+                if (label instanceof HTMLLabelElement) {
+                    const rowLabel = make('span', 'settings-info-label');
+                    label.before(rowLabel);
+                    rowLabel.append(label, chip);
+                } else {
+                    label.classList.add('settings-info-label');
+                    label.append(chip);
+                }
+                chip.addEventListener('click', () => {
+                    const panel = this.newPopover(chip, `${title}の詳細`);
+                    if (!panel) return;
+                    panel.classList.add('settings-help-popover');
+                    panel.tabIndex = -1;
+                    panel.append(make('h2', 'settings-help-title', title), template.content.cloneNode(true));
+                    this.positionPopover();
+                    panel.focus({ preventScroll: true });
+                });
+            }
         }
         prepareSelectRow(field, label, select, model = false) {
             const title = label.textContent.trim().replace(/[:：]$/, '');
@@ -742,7 +796,7 @@
                     if (id === 'background-image-input') control.addEventListener('change', () => {
                         const file = control.files[0]; control.value = '';
                         if (!file) return;
-                        if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) return this.error(control, new Error('5MB以下の画像を選択してください。'));
+                        if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) return this.error(control, new Error('5 MB以下の画像を選択してください。'));
                         const target = this.app.captureAppearanceTargetV136('appearance', scope);
                         this.save(control, () => this.app.saveBackgroundBlobV136(file, target), { profileId: target.profileId });
                     });
@@ -934,7 +988,8 @@
             select.value = effort || ''; select.title = `Thinkingレベル: ${levelName(effort, c)}`;
             this.syncChoiceRows();
             const pickerSelect = this.modelSelects.get(this.anchor)?.select;
-            if (this.state.isSending && !this.choiceSelects.has(this.anchor) && (!pickerSelect || pickerSelect.id === 'model-name')) this.closePopover(false);
+            if (this.state.isSending && !this.popover?.classList.contains('settings-help-popover') &&
+                !this.choiceSelects.has(this.anchor) && (!pickerSelect || pickerSelect.id === 'model-name')) this.closePopover(false);
         }
         openExecution(anchor) {
             if (this.state.isSending || anchor.disabled) return;
@@ -1036,8 +1091,10 @@
                     if (choice.value === focused) button.focus({ preventScroll: true });
                 };
                 if (isAuxiliary && '未設定'.includes(filter)) showChoice({ value: '', modelName: '未設定', apiConfigId: null });
-                choices.filter(choice => (!allowed || allowed.has(choice.value)) && choice.label.toLowerCase().includes(filter)).forEach(showChoice);
-                if (!list.querySelector('button')) list.append(make('p', 'settings-description', '選択できるモデルがありません。API・モデルでAPI設定を追加してください。'));
+                const selectable = choices.filter(choice => !allowed || allowed.has(choice.value));
+                selectable.filter(choice => choice.label.toLowerCase().includes(filter)).forEach(showChoice);
+                if (!list.querySelector('button')) list.append(make('p', 'settings-description', selectable.length ?
+                    '該当するモデルがありません。' : '選択できるモデルがありません。API・モデルで有効なAPI設定とモデル候補を確認してください。'));
             };
             panel.refreshModels = render;
             search.addEventListener('compositionstart', () => { panel.searchComposing = true; });
@@ -1167,7 +1224,7 @@
                 list.hidden = !results.length;
                 if (resetScroll) list.scrollTop = 0;
                 else list.scrollTop = Math.min(list.scrollTop, Math.max(0, results.length * rowHeight - list.clientHeight));
-                if (!panel.profileSwitchPending) status.textContent = results.length ? '' : '該当するプロファイルがありません';
+                if (!panel.profileSwitchPending) status.textContent = results.length ? '' : '該当するプロファイルがありません。';
                 render(true);
                 this.positionPopover();
             };
@@ -1394,9 +1451,9 @@
                     : (index + (backward ? -1 : 1) + levels.length) % levels.length;
                 choose(levels[next]);
             });
-            const reset = make('button', 'thinking-reset'); reset.type = 'button'; reset.title = '既定レベルに戻す'; reset.setAttribute('aria-label', 'Thinkingレベルを既定に戻す');
+            const reset = make('button', 'thinking-reset'); reset.type = 'button'; reset.title = '既定値に戻す'; reset.setAttribute('aria-label', 'Thinkingレベルを既定に戻す');
             reset.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 1 1 .5 7M4 4v5h5"/></svg>';
-            if (capability.defaultEffort === modelDefault) reset.title = 'モデル既定に戻す';
+            if (capability.defaultEffort === modelDefault) reset.title = 'モデルの既定値に戻す';
             reset.addEventListener('click', () => choose(capability.defaultEffort)); row.append(reset);
             if (levels.length) panel.append(dots);
             this.positionPopover(); (dots.querySelector('[tabindex="0"]') || reset).focus();
@@ -1417,9 +1474,10 @@
                 return;
             }
             const compact = this.popover.classList.contains('settings-choice-popover');
+            const help = this.popover.classList.contains('settings-help-popover');
             const settingsPicker = this.popover.hasAttribute('data-settings-picker');
-            const rowWidth = settingsPicker ? this.anchor.getBoundingClientRect().width : width;
-            const size = Math.min(compact ? 264 : this.popover.classList.contains('thinking-popover') ? 280 : 340, width - 16, rowWidth);
+            const rowWidth = settingsPicker && !help ? this.anchor.getBoundingClientRect().width : width;
+            const size = Math.min(help ? 380 : compact ? 264 : this.popover.classList.contains('thinking-popover') ? 280 : 340, width - 16, rowWidth);
             this.popover.style.width = `${size}px`;
             if (this.popover.layoutProfiles && this.anchor.id === 'profile-card-header') {
                 const button = this.anchor.getBoundingClientRect();
@@ -1436,9 +1494,10 @@
             const rect = (controls || this.anchor).getBoundingClientRect();
             this.popover.style.maxHeight = `${Math.max(0, height - 16)}px`;
             const measured = this.popover.getBoundingClientRect().height;
-            const above = Math.max(0, rect.top - top - 18), below = Math.max(0, top + height - rect.bottom - 18);
-            const alignRight = compact || settingsPicker;
-            const useAbove = alignRight ? below < measured && above > below : above >= measured || above >= below;
+            const above = Math.max(0, Math.min(height - 16, rect.top - top - 18));
+            const below = Math.max(0, Math.min(height - 16, top + height - rect.bottom - 18));
+            const alignRight = compact || settingsPicker && !help;
+            const useAbove = help || alignRight ? below < measured && above > below : above >= measured || above >= below;
             this.popover.style.maxHeight = `${useAbove ? above : below}px`;
             const panelHeight = this.popover.getBoundingClientRect().height;
             this.popover.dataset.placement = useAbove ? 'above' : 'below';

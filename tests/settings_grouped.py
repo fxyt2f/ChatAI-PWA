@@ -458,9 +458,10 @@ def run(client, url, screenshots=None):
         const input = document.querySelector('#enable-api-timeout');
         const row = input.closest('.settings-field');
         const note = row.querySelector('.settings-row-copy > .settings-supporting-text');
-        return note && input.getAttribute('aria-describedby').includes(note.id) &&
-            getComputedStyle(note).borderTopWidth === '0px' && note.getBoundingClientRect().width < row.clientWidth;
-    })()"""), 'Timeout help belongs to its own setting row'
+        const help = document.querySelector('#help-connection');
+        return !note && help.content.textContent.includes('APIタイムアウト') &&
+            !document.querySelector('#connection-settings .settings-info-chip').closest('.settings-island');
+    })()"""), 'Timeout details are outside the setting row'
     assert_center('label:has(#enable-api-timeout) .settings-row-copy', '#enable-api-timeout', 'label:has(#enable-api-timeout)')
     assert_center('.settings-field:has(#max-backoff-delay-seconds) .settings-row-copy', '#max-backoff-delay-seconds',
                   '.settings-field:has(#max-backoff-delay-seconds)')
@@ -551,15 +552,18 @@ def run(client, url, screenshots=None):
     category('tools-integrations', mobile=True)
     assert evaluate("""(() => {
         const key = document.querySelector('#google-search-api-key');
-        const setup = document.querySelector('#google-search-settings .settings-setup-details');
+        const setup = document.querySelector('#help-google-custom-search');
+        const group = document.querySelector('#google-search-settings');
         const note = document.querySelector('#google-search-tool-note');
-        return key.type === 'password' && !setup.open && setup.querySelectorAll('a[href]').length === 2 &&
-            note.textContent.includes('同時に使用できません') && !note.closest('.settings-island') &&
-            document.querySelector('#stable-diffusion-settings .settings-footer code').textContent === '--listen';
+        return key.type === 'password' && setup.content.querySelector('a[href*="developers.google.com"]') &&
+            [...group.querySelectorAll('.settings-footer')].some(p => p.textContent.includes('2027年1月1日')) &&
+            note.textContent.includes('Function Callingが優先') &&
+            !note.closest('.settings-island') &&
+            document.querySelector('#help-webui').content.textContent.includes('WebUI側の接続設定');
     })()""")
-    click('#google-search-settings summary')
-    assert evaluate("document.querySelector('#google-search-settings details').open")
-    click('#google-search-settings summary')
+    click('#google-search-settings .settings-info-chip')
+    assert evaluate("settingsUiV136.popover.matches('.settings-help-popover:not(dialog)')")
+    click('#google-search-settings .settings-info-chip')
     click('label:has(#sd-enable-quality-checker)')
     wait("document.querySelector('#sd-quality-checker-options').getClientRects().length && state.settings.sdEnableQualityChecker",
          'Image quality details follow their toggle')
@@ -584,9 +588,9 @@ def run(client, url, screenshots=None):
         hit('#sd-api-url')
         wait("document.activeElement.id === 'sd-api-url'", 'URL is focused')
         capture('mobile-dark-url-editing')
-        for status, expected in ((200, '接続できました。'), (503, '接続エラー (503)')):
+        for status, expected in ((200, 'WebUIに接続できました。'), (503, 'WebUIに接続できませんでした（HTTP 503）。')):
             click('#sd-test-connection-btn')
-            wait("document.querySelector('#sd-test-connection-btn').disabled && document.querySelector('#sd-connection-status').textContent.includes('接続中')",
+            wait("document.querySelector('#sd-test-connection-btn').disabled && document.querySelector('#sd-connection-status').textContent.includes('接続を確認中')",
                  'Connection check is disabled while running')
             evaluate(f'finishSettingsConnection({status})')
             wait(f"document.querySelector('#sd-connection-status').textContent === {json.dumps(expected)} && !document.querySelector('#sd-test-connection-btn').disabled",
@@ -827,6 +831,7 @@ def run(client, url, screenshots=None):
     wait("document.querySelector('#data-danger-settings details').open", 'The shared disclosure row opens with the keyboard')
     click('#clear-data-btn')
     wait("document.querySelector('#confirmDialog').open", 'Clear data still asks for confirmation')
+    capture('desktop-dark-clear-data-confirm', 'confirmDialog')
     click('#confirmDialog .dialog-cancel-btn')
     wait("!document.querySelector('#confirmDialog').open", 'Clear data confirmation is canceled')
     evaluate("document.querySelector('#data-danger-settings').scrollIntoView({block:'end'})")
@@ -836,6 +841,112 @@ def run(client, url, screenshots=None):
     capture('desktop-light-app-info')
     category('ai-assistance')
     capture('desktop-light-ai-assistance')
+    for name in ('api-model', 'profile', 'ai-assistance', 'memory-context', 'tools-integrations', 'document-search',
+                 'chat-operation', 'appearance', 'data-sync', 'app-info'):
+        category(name)
+        assert evaluate("""(() => {
+            const detail = settingsUiV136.detail;
+            return detail.scrollWidth <= detail.clientWidth + 1 &&
+                [...detail.querySelectorAll('[data-settings-panel]:not([hidden]) .settings-row-action')]
+                    .filter(row => row.getClientRects().length)
+                    .every(row => row.scrollWidth <= row.clientWidth + 1);
+        })()"""), f'{name} has no horizontal overflow on desktop'
+        capture(f'audit/desktop-{name}')
+    viewport(390, 880)
+    category('data-sync', mobile=True)
+    click('#data-danger-settings summary')
+    click('#clear-data-btn')
+    wait("document.querySelector('#confirmDialog').open", 'The mobile delete confirmation opens')
+    assert evaluate("""(() => {
+        const dialog = document.querySelector('#confirmDialog');
+        return dialog.scrollWidth <= dialog.clientWidth + 1 &&
+            dialog.querySelector('.dialog-actions').getBoundingClientRect().bottom <= innerHeight;
+    })()"""), 'The mobile delete confirmation and its actions fit'
+    capture('mobile-light-clear-data-confirm', 'confirmDialog')
+    click('#confirmDialog .dialog-cancel-btn')
+    wait("!document.querySelector('#confirmDialog').open", 'The mobile confirmation is canceled')
+    evaluate('settingsUiV136.detail.scrollTop = 0')
+    app_key_chip = '[data-settings-help="help-dropbox-key"] + .settings-info-chip'
+    sync_chip = '[data-settings-help="help-dropbox-sync"] > .settings-info-chip'
+    client.call('Emulation.setTouchEmulationEnabled', {'enabled': True})
+    tap(app_key_chip)
+    wait("settingsUiV136.popover?.matches('.settings-help-popover:not(dialog)')", 'Tap opens the key help')
+    assert_center(f'#data-sync-group .settings-info-label:has({app_key_chip})', '#dropbox-app-key-input')
+    assert evaluate("""(() => {
+        const panel = settingsUiV136.popover;
+        const box = panel.getBoundingClientRect();
+        const input = document.querySelector('#dropbox-app-key-input');
+        const chip = settingsUiV136.anchor;
+        const glyph = chip.firstElementChild;
+        return box.top >= 7 && box.left >= 7 && box.bottom <= innerHeight - 7 && box.right <= innerWidth - 7 &&
+            panel.scrollWidth <= panel.clientWidth + 1 && document.activeElement === panel &&
+            document.activeElement !== input && !document.querySelector('#settings-screen').inert &&
+            chip.getBoundingClientRect().height === 28 && glyph.matches('svg[aria-hidden="true"]') &&
+            !document.querySelector('#data-sync-group .settings-island').textContent.includes('Redirect URI');
+    })()"""), 'Popup fits and tapping the chip does not edit the key'
+    light_help_color = evaluate('getComputedStyle(settingsUiV136.popover).backgroundColor')
+    capture('info/mobile-light-dropbox-key')
+    tap(app_key_chip)
+    wait("!settingsUiV136.popover", 'Second tap closes the same chip')
+    tap(app_key_chip)
+    tap(sync_chip)
+    wait("settingsUiV136.popover?.querySelector('h2').textContent === 'Dropbox同期'", 'A second chip replaces the first')
+    assert evaluate("document.querySelectorAll('.settings-help-popover').length === 1")
+    tap(sync_chip)
+    tap(sync_chip)
+    tap('#settings-title')
+    wait("!settingsUiV136.popover", 'Outside tap dismisses the popup')
+    tap(sync_chip)
+    client.call('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': 345, 'y': 730}]})
+    for y in (695, 650, 605, 560):
+        client.call('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': 345, 'y': y}]})
+    client.call('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    wait("settingsUiV136.detail.scrollTop > 0", 'Touch pans the settings behind the popup')
+    assert evaluate("Boolean(settingsUiV136.popover?.matches('.settings-help-popover'))"), 'A touch pan leaves help open'
+    key('Escape', 27)
+    wait("!settingsUiV136.popover", 'Escape dismisses the popup after a touch pan')
+    evaluate('settingsUiV136.detail.scrollTop = 0')
+    viewport(320, 225)
+    tap(sync_chip)
+    wait("""(() => {
+        const panel = settingsUiV136.popover;
+        if (!panel) return false;
+        const box = panel.getBoundingClientRect();
+        return box.top >= 7 && box.bottom <= innerHeight - 7 &&
+            panel.scrollHeight > panel.clientHeight && panel.scrollWidth <= panel.clientWidth + 1;
+    })()""", 'Long help remains inside a short mobile viewport and scrolls')
+    tap(sync_chip)
+    wait("!settingsUiV136.popover", 'The short viewport retains the same trigger behavior')
+    client.call('Emulation.setTouchEmulationEnabled', {'enabled': False})
+    viewport(1280, 900)
+    category('data-sync')
+    evaluate("appLogic.saveAppearanceValues('theme', {darkMode:true}, {global:true})")
+    hit(sync_chip)
+    assert evaluate("""(() => {
+        const popup = settingsUiV136.popover;
+        const link = popup.querySelector('a');
+        let activated = false;
+        link.addEventListener('click', event => { activated = !event.defaultPrevented; event.preventDefault(); }, {once: true});
+        link.click();
+        return activated && link.target === '_blank' && settingsUiV136.popover === popup;
+    })()"""), 'Popup links are actionable without dismissing the explanation'
+    assert evaluate('getComputedStyle(settingsUiV136.popover).backgroundColor') != light_help_color
+    assert evaluate("getComputedStyle(settingsUiV136.anchor.querySelector('svg')).fill === 'none'")
+    capture('info/desktop-dark-dropbox-sync')
+    client.call('Input.dispatchMouseEvent', {'type':'mousePressed', 'button':'left', 'clickCount':1, 'x':320, 'y':138})
+    client.call('Input.dispatchMouseEvent', {'type':'mouseMoved', 'buttons':1, 'x':375, 'y':140})
+    client.call('Input.dispatchMouseEvent', {'type':'mouseReleased', 'button':'left', 'clickCount':1, 'x':375, 'y':140})
+    assert evaluate("Boolean(settingsUiV136.popover?.matches('.settings-help-popover'))"), 'Outside drag leaves help open'
+    client.call('Input.dispatchMouseEvent', {'type':'mouseWheel','x':1125,'y':350,'deltaX':0,'deltaY':220})
+    wait("settingsUiV136.detail.scrollTop > 0", 'The background can scroll while help is open')
+    assert evaluate("Boolean(settingsUiV136.popover?.matches('.settings-help-popover'))"), 'Scrolling leaves help open'
+    key('Escape', 27)
+    wait(f"!settingsUiV136.popover && document.activeElement === document.querySelector({json.dumps(sync_chip)})",
+         'Escape dismisses help and restores focus')
+    key('Enter', 13)
+    wait("settingsUiV136.popover?.matches('.settings-help-popover')", 'Enter reopens the focused chip')
+    category('app-info')
+    assert evaluate('!settingsUiV136.popover'), 'Category navigation dismisses help'
     for dark in (False, True):
         mode = 'dark' if dark else 'light'
         evaluate(f"appLogic.saveAppearanceValues('theme', {{darkMode:{str(dark).lower()}}}, {{global:true}})")
@@ -909,4 +1020,21 @@ def run(client, url, screenshots=None):
     hit('.model-picker-choice[data-model-ref-value*="gemini-2.5-pro"]')
     wait("!settingsUiV136.popover && state.globalSettingsV136.proofreadingModelRef?.modelName === 'gemini-2.5-pro'",
          'The model is selectable and saved in the fallback dialog')
-    return 'ALL PASSED (grouped settings and short-viewport profile/model selection)'
+    evaluate("""(async () => {
+        await uiUtilsV136.showScreen('chat');
+        const fixture = {role:'model', content:'表示の確認', incomplete:true, error:'テスト通知'};
+        state.currentMessages = [fixture];
+        const row = uiUtilsV136.createMessageElement('model', fixture.content, 0);
+        document.querySelector('#message-container').replaceChildren(row);
+    })()""")
+    assert evaluate("""(() => {
+        const chip = document.querySelector('#message-container .tm-message-info-btn');
+        const notification = document.getElementById(chip.getAttribute('aria-controls'));
+        if (!notification.hidden || chip.firstElementChild.textContent !== 'info') return false;
+        chip.click();
+        if (notification.hidden || !notification.textContent.includes('テスト通知') ||
+            chip.getAttribute('aria-expanded') !== 'true') return false;
+        chip.click();
+        return notification.hidden && chip.getAttribute('aria-expanded') === 'false';
+    })()"""), 'The original chat info chip still toggles the same notification'
+    return 'ALL PASSED (grouped settings, info chips, chat notification and profile/model selection)'

@@ -1569,7 +1569,7 @@ window.runStreamingBrowserTestsV136 = async ({app, db, st, ui, el, test, assert,
             eq(app.getCurrentChatThinkingEffort(), null);
             const select = document.getElementById('settings-thinking-button');
             const trigger = document.getElementById('chat-model-button');
-            eq([...select.options].map(option=>option.textContent), ['モデル既定','Low','Medium','High','Extra High']);
+            eq([...select.options].map(option=>option.textContent), ['モデルの既定値','Low','Medium','High','Extra High']);
             eq(select.value, 'high');
             eq(document.getElementById('chat-thinking-label').textContent, 'High');
             reply = () => json(geminiResult([{text:'default answer'}],'STOP'));
@@ -1629,7 +1629,7 @@ window.runStreamingBrowserTestsV136 = async ({app, db, st, ui, el, test, assert,
             await start(future, {enableAutoRetry:true,maxRetries:2});
             eq(app.getModelThinkingCapability().levels,['low','medium','high','xhigh']);
             eq(document.getElementById('settings-thinking-button').value, SettingsV136.MODEL_DEFAULT_EFFORT);
-            eq(document.getElementById('chat-thinking-label').textContent, 'モデル既定');
+            eq(document.getElementById('chat-thinking-label').textContent, 'モデルの既定値');
             let before = calls.length;
             reply = () => json(geminiResult([{text:'works offline from Models API'}],'STOP'));
             await send('Default while metadata is unavailable');

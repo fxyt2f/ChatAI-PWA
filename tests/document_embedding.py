@@ -1,6 +1,125 @@
 """Chrome test of the actual embedding UI, WebGPU Worker and IndexedDB integration."""
+import base64
 import json
 import time
+
+
+def run_download_states(client, origin, screenshots=None):
+    def evaluate(expression):
+        result = client.call('Runtime.evaluate', {'expression': expression, 'awaitPromise': True, 'returnByValue': True})
+        if 'exceptionDetails' in result:
+            raise AssertionError(result['exceptionDetails'])
+        return result.get('result', {}).get('value')
+
+    def wait_state(label, disabled, status=None):
+        expression = """(() => {
+            const status = %s;
+            const button = document.querySelector('#document-embedding-download');
+            return button && button.textContent === %s && button.disabled === %s &&
+                (status === null ? !document.querySelector('#document-embedding-status').textContent :
+                document.querySelector('#document-embedding-status').textContent.includes(status));
+        })()""" % (json.dumps(status), json.dumps(label), json.dumps(disabled))
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            if evaluate(expression):
+                return
+            time.sleep(0.05)
+        raise AssertionError(evaluate("""[document.querySelector('#document-embedding-download')?.outerHTML,
+            document.querySelector('#document-embedding-status')?.textContent]"""))
+
+    def go_to_settings(reload=False):
+        path = origin + '#settings/document-search'
+        if reload:
+            client.call('Page.reload')
+        else:
+            client.call('Page.navigate', {'url': path})
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            if evaluate("window.settingsUiV136?.category === 'document-search' && Boolean(document.querySelector('#document-embedding-model option'))"):
+                break
+            time.sleep(0.05)
+        else:
+            raise AssertionError('Meaning search settings did not open')
+        evaluate("""Object.defineProperty(navigator, 'gpu', {configurable: true, value: {}});
+            DocumentEmbedding.refresh()""")
+
+    download = "document.querySelector('#document-embedding-download').click()"
+    go_to_settings()
+    wait_state('モデルをダウンロード', False)
+    evaluate(f"uiUtilsV136.showCustomConfirm = async () => false; {download}")
+    wait_state('モデルをダウンロード', False)
+    evaluate("""(() => {
+        uiUtilsV136.showCustomConfirm = async () => true;
+        const NativeWorker = window.Worker;
+        window.Worker = function(url, options) {
+            if (!String(url).includes('document-embedding-worker.js')) return new NativeWorker(url, options);
+            return {
+                terminate() {},
+                postMessage({id, spec}) {
+                    window.finishEmbeddingDownload = async (success) => {
+                        const cache = await caches.open(spec.cacheName);
+                        if (success) await cache.put(spec.marker, new Response('ready'));
+                        this.onmessage({data: {id, ...(success ? {} : {error: '受信エラー'})}});
+                    };
+                }
+            };
+        };
+    })()""")
+    evaluate(download)
+    wait_state('ダウンロード中…', True, 'モデルをダウンロードしています')
+    evaluate('finishEmbeddingDownload(false)')
+    wait_state('モデルをダウンロード', False, 'モデルをダウンロードできませんでした')
+    evaluate(download)
+    wait_state('ダウンロード中…', True, 'モデルをダウンロードしています')
+    evaluate('finishEmbeddingDownload(true)')
+    wait_state('ダウンロード済み', True)
+    go_to_settings(reload=True)
+    wait_state('ダウンロード済み', True)
+    if screenshots:
+        client.call('Emulation.setDeviceMetricsOverride', {
+            'width': 390, 'height': 880, 'deviceScaleFactor': 1, 'mobile': True,
+        })
+        evaluate("""(async () => {
+            document.querySelector('#releaseNotesDialog[open] .dialog-ok-btn')?.click();
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        })()""")
+        assert not evaluate("Boolean(document.querySelector('dialog[open]'))")
+        screenshots.mkdir(parents=True, exist_ok=True)
+        result = client.call('Page.captureScreenshot', {'format': 'png'})
+        (screenshots / 'mobile-light-embedding-downloaded.png').write_bytes(base64.b64decode(result['data']))
+    evaluate("""(async () => {
+        const NativeWorker = window.Worker;
+        window.Worker = function(url, options) {
+            if (!String(url).includes('document-embedding-worker.js')) return new NativeWorker(url, options);
+            return {
+                terminate() {},
+                postMessage({id}) {
+                    queueMicrotask(() => this.onmessage({data: {id, error: '初期化エラー'}}));
+                }
+            };
+        };
+        try {
+            await DocumentEmbedding.score(
+                [{documentId: 'fixture', chunks: [{id: 'chunk', text: '資料の内容'}]}],
+                '検索語', new Map([['fixture', {versionId: 'v1', documentName: 'fixture.txt'}]]),
+                new AbortController().signal
+            );
+        } finally {
+            window.Worker = NativeWorker;
+        }
+    })()""")
+    wait_state('ダウンロード済み', True, '意味検索モデルを利用できませんでした')
+    evaluate("""uiUtilsV136.showCustomConfirm = async message => {
+        if (!message.includes('資料の原本は残ります。')) throw new Error(message);
+        return true;
+    };
+    document.querySelector('#document-embedding-remove').click()""")
+    wait_state('モデルをダウンロード', False)
+    assert evaluate("document.querySelector('#document-embedding-remove').disabled")
+    evaluate("""Object.defineProperty(navigator, 'gpu', {configurable: true, value: undefined});
+        DocumentEmbedding.refresh()""")
+    wait_state('モデルをダウンロード', True, 'WebGPUを利用できません')
+    return 'ALL PASSED (embedding download progress, failure, retry, reload and removal)'
 
 
 def run(client, origin):
@@ -30,14 +149,15 @@ def run(client, origin):
         document.querySelector('#document-embedding-download').click();
     })()""")
     outcome = wait("""(() => {
-        const text = document.querySelector('#document-embedding-status').textContent;
-        return text.includes('取得済み') || text.includes('利用できます') || text.includes('利用できません') ? text : '';
+        const button = document.querySelector('#document-embedding-download');
+        const status = document.querySelector('#document-embedding-status').textContent;
+        return button.textContent === 'ダウンロード済み' ? 'ready' : status.includes('ダウンロードできませんでした') ? status : '';
     })()""", 235)
-    assert '利用できません' not in outcome, outcome
+    assert 'ダウンロードできませんでした' not in outcome, outcome
 
     # Fresh page/worker. The ready marker must be sufficient to reuse model weights.
     client.call('Page.reload')
-    wait("window.appLogic && document.querySelector('#document-embedding-status')?.textContent.includes('取得済み')")
+    wait("window.appLogic && document.querySelector('#document-embedding-download')?.textContent === 'ダウンロード済み'")
     evaluation = evaluate("""(async () => {
         const fixtures = [
             ['断水時の受付', '蛇口から水が出ないときは、市の上水道緊急窓口に電話で連絡してください。'],

@@ -14,21 +14,21 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0" />
     <!-- CSSファイルを外部から読み込む -->
-    <link rel="stylesheet" href="./style.css?v=1.39.0">
+    <link rel="stylesheet" href="./style.css?v=1.39.1">
     <link rel="stylesheet" href="./prism.css" />
     <script src="./marked.js" defer></script>
     <script src="./purify.min.js" defer></script>
-    <script src="./function-calling.js?v=1.39.0" defer></script>
-    <script src="./context-reference.js?v=1.39.0" defer></script>
-    <script src="./document-library.js?v=1.39.0" defer></script>
-    <script src="./project-store.js?v=1.39.0" defer></script>
-    <script src="./dropbox-sync.js?v=1.39.0" defer></script>
-    <script src="./document-embedding.js?v=1.39.0" defer></script>
-    <script src="./document-search.js?v=1.39.0" defer></script>
-    <script src="./document-rag.js?v=1.39.0" defer></script>
-    <script src="./document-library-ui.js?v=1.39.0" defer></script>
-    <script src="./project-ui.js?v=1.39.0" defer></script>
-    <script src="./dropbox.js?v=1.39.0" defer></script>
+    <script src="./function-calling.js?v=1.39.1" defer></script>
+    <script src="./context-reference.js?v=1.39.1" defer></script>
+    <script src="./document-library.js?v=1.39.1" defer></script>
+    <script src="./project-store.js?v=1.39.1" defer></script>
+    <script src="./dropbox-sync.js?v=1.39.1" defer></script>
+    <script src="./document-embedding.js?v=1.39.1" defer></script>
+    <script src="./document-search.js?v=1.39.1" defer></script>
+    <script src="./document-rag.js?v=1.39.1" defer></script>
+    <script src="./document-library-ui.js?v=1.39.1" defer></script>
+    <script src="./project-ui.js?v=1.39.1" defer></script>
+    <script src="./dropbox.js?v=1.39.1" defer></script>
     <!-- AWS SDK for Bedrock Runtime (ESM形式で読み込み) -->
     <script type="module">
         // AWS SDK v3のBedrock Runtimeクライアントを動的にインポート
@@ -42,11 +42,11 @@
                 console.error("AWS Bedrock Runtime SDKの読み込みに失敗しました:", err);
             });
     </script>
-    <script src="./settings-v136.js?v=1.39.0" defer></script>
-    <script src="./streaming-v136.js?v=1.39.0" defer></script>
-    <script src="./app.js?v=1.39.0" defer></script>
-    <script src="./settings-ui-v136.js?v=1.39.0" defer></script>
-    <script src="./information-ui.js?v=1.39.0" defer></script>
+    <script src="./settings-v136.js?v=1.39.1" defer></script>
+    <script src="./streaming-v136.js?v=1.39.1" defer></script>
+    <script src="./app.js?v=1.39.1" defer></script>
+    <script src="./settings-ui-v136.js?v=1.39.1" defer></script>
+    <script src="./information-ui.js?v=1.39.1" defer></script>
 </head>
 <body>
     <div class="app-container">
@@ -451,7 +451,7 @@
         <h3>API設定</h3>
         <button id="api-reorder-btn" type="button" aria-controls="api-config-list" aria-pressed="false" disabled>並べ替え</button>
     </div>
-    <p class="settings-footer">APIキー・接続先・モデル候補は全プロファイル共通で、Dropboxで同期されます。</p>
+    <p class="settings-footer">API設定は全プロファイル共通です。</p>
                     <div class="hidden" aria-hidden="true">
                         <input type="text" id="basic-api-config-name" maxlength="80" tabindex="-1">
                         <select id="api-provider" tabindex="-1">
@@ -499,62 +499,51 @@
                         </button>
                     </div>
                 </div>
-<section class="settings-group" id="chat-model-settings"><h2>モデル設定</h2>
-    <p class="settings-scope">現在のチャットに適用されます。履歴が保存されるとDropboxで同期されます。</p>
-<label for="model-name" id="model-name-label">基本モデル:</label>
-<select id="model-name" aria-label="基本モデル"></select>
+<section class="settings-group" id="chat-model-settings"><h2>チャットのモデル</h2>
+    <p class="settings-scope">モデルとThinkingレベルは現在のチャットに適用されます。</p>
+<label for="model-name" id="model-name-label">使用モデル:</label>
+<select id="model-name" aria-label="使用モデル"></select>
 <p id="model-route-note" class="model-route-note hidden" aria-live="polite"></p><label for="settings-thinking-button">Thinkingレベル:</label><select id="settings-thinking-button" aria-label="Thinkingレベル" hidden></select>
 </section>
-<section class="settings-group" id="connection-settings"><h2>通信制御</h2>
-    <p class="settings-scope">全プロファイル共通。Dropboxで同期されます。</p>
+<section class="settings-group" id="connection-settings"><h2 data-settings-help="help-connection">通信・リトライ</h2>
+    <p class="settings-scope">全プロファイル共通です。</p>
 <label class="checkbox-label" style="margin-top: 15px;">
                     <input type="checkbox" id="enable-auto-retry" aria-controls="auto-retry-options">
-                    APIエラー/ブロック時に自動でリトライする
-                    </label><div id="auto-retry-options" class="settings-dependent-group">
-                        <label for="max-retries">リトライ上限回数:</label>
-                        <input type="number" id="max-retries" step="1" min="0" placeholder="未設定" data-example="例: 5">
+                    自動リトライ
+                    </label><p class="settings-footer">対象のAPIエラーやブロックが発生した場合にリトライします。</p><div id="auto-retry-options" class="settings-dependent-group">
+                        <label for="max-retries">最大リトライ回数:</label>
+                        <input type="number" id="max-retries" step="1" min="0" placeholder="未設定" data-example="例：5">
                         <p style="font-size: 11px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px;">
-                             0に設定するとリトライしません。
+                             0の場合はリトライしません。
                         </p>
 
                         <label class="checkbox-label" style="margin-top: 15px;">
                             <input type="checkbox" id="use-fixed-retry-delay" aria-controls="fixed-retry-delay-container max-backoff-delay-container">
-                            固定待機時間でリトライする
+                            リトライの待機時間を固定
                         </label>
 
                         <div id="fixed-retry-delay-container" class="settings-dependent-detail hidden">
-                            <label for="fixed-retry-delay-seconds">待機時間 (秒):</label>
-                            <input type="number" id="fixed-retry-delay-seconds" step="1" min="0" placeholder="未設定" data-example="例: 15">
+                            <label for="fixed-retry-delay-seconds">待機時間（秒）:</label>
+                            <input type="number" id="fixed-retry-delay-seconds" step="1" min="0" placeholder="未設定" data-example="例：15">
                         </div>
 
                         <div id="max-backoff-delay-container" class="settings-dependent-detail">
-                             <label for="max-backoff-delay-seconds">指数バックオフの最大待機時間 (秒):</label>
-                             <input type="number" id="max-backoff-delay-seconds" step="1" min="0" placeholder="未設定" data-example="例: 60">
-                             <p style="font-size: 11px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px;">
-                                  リトライ毎に倍増する待機時間の上限を設定します。短いネットワークエラーは即座に、長いエラーには優しく対応します。
-                             </p>
+                             <label for="max-backoff-delay-seconds">最大待機時間（秒）:</label>
+                             <input type="number" id="max-backoff-delay-seconds" step="1" min="0" placeholder="未設定" data-example="例：60">
                         </div>
 
 
                     </div><div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
                             <label class="checkbox-label">
                                 <input type="checkbox" id="enable-api-timeout" aria-controls="api-timeout-options">
-                                APIタイムアウトを有効化
+                                APIタイムアウト
                             </label>
-                            <p style="font-size: 11px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px;">
-                                API呼び出しが指定秒数を超えてもレスポンスが返らない場合、自動的に中断して再試行します。<br>
-                                <strong>推奨：Function Calling使用時は有効化（90秒）</strong>
-                            </p>
-
                             <div id="api-timeout-options" class="settings-dependent-detail">
-                                <label for="api-timeout-seconds">タイムアウト秒数:</label>
+                                <label for="api-timeout-seconds">タイムアウト時間:</label>
                                 <input type="number" id="api-timeout-seconds" min="30" max="600" step="10" value="90">
                                 <span style="margin-left: 0.25rem; color: var(--text-secondary);">秒</span>
                                 <p style="font-size: 11px; color: var(--text-secondary); margin-top: 5px; margin-bottom: 10px; line-height: 1.4;">
-                                    推奨値：<br>
-                                    • Function Calling使用時: 90秒<br>
-                                    • 通常使用時: 120秒<br>
-                                    • 無効化したい場合: チェックを外す
+                                    30〜600秒で設定できます。
                                 </p>
                             </div>
                         </div>
@@ -562,7 +551,7 @@
 </div>
 <div id="settings-panel-profile" class="settings-category-panel" data-settings-panel="profile" aria-label="プロファイル" hidden>
 <div class="settings-group" id="profile-management-group">
-                    <h3>プロファイル編集</h3><div id="profile-card-header-wrapper-settings" class="profile-card-wrapper">
+                    <h3>プロファイル管理</h3><div id="profile-card-header-wrapper-settings" class="profile-card-wrapper">
                     <button type="button" id="profile-card-header-settings" class="profile-card" aria-label="プロファイルを切り替え" aria-haspopup="dialog" aria-expanded="false">
                         <span id="profile-card-icon-container-settings" class="profile-icon-container"></span>
                         <span class="settings-profile-summary">
@@ -573,90 +562,86 @@
                     </button>
                  </div>
                     <div class="settings-field">
-                        <button id="profile-edit-name-btn" type="button" class="settings-row-action" aria-controls="profile-edit-dialog" aria-haspopup="dialog">プロファイル名・アイコンの編集</button>
+                        <button id="profile-edit-name-btn" type="button" class="settings-row-action" aria-controls="profile-edit-dialog" aria-haspopup="dialog">名前・アイコンを編集</button>
                     </div>
 
                     <div class="profile-actions">
-                        <button id="profile-save-new-btn" title="現在の設定を新規プロファイルとして保存"><span data-document-icon="add" aria-hidden="true"></span>新規保存</button>
+                        <button id="profile-save-new-btn" title="現在のプロファイル設定を引き継いで作成"><span data-document-icon="add" aria-hidden="true"></span>新規作成</button>
                         <button id="profile-delete-btn" title="選択中のプロファイルを削除"><span data-document-icon="delete" aria-hidden="true"></span>削除</button>
-                        <button id="profile-export-btn" title="選択中のプロファイルをファイルに出力"><span data-document-icon="upload" aria-hidden="true"></span>出力</button>
-                        <button id="profile-import-btn" title="プロファイルをファイルから読み込み"><span data-document-icon="download" aria-hidden="true"></span>取込</button>
+                        <button id="profile-export-btn" title="選択中のプロファイルをJSONに書き出す"><span data-document-icon="upload" aria-hidden="true"></span>エクスポート</button>
+                        <button id="profile-import-btn" title="JSONから別のプロファイルとして追加"><span data-document-icon="download" aria-hidden="true"></span>インポート</button>
                         <input type="file" id="profile-import-input" accept=".json,application/json" class="hidden">
                     </div>
                     <p class="profile-actions-note settings-footer">
-                        設定項目はリアルタイムで保存されます。<br>
-                        新機能の詳細は<a href="https://github.com/fxyt2f/ChatAI-PWA" target="_blank" rel="noopener noreferrer">リポジトリ</a>を参照。
+                        生成パラメータ、ダミープロンプト、個別の表示設定は自動保存されます。
                     </p>
                 </div>
 <div class="settings-group" id="profile-generation-settings">
-                    <h3>パラメータ</h3>
-    <p class="settings-scope">プロファイルごとの既定値です。Dropboxで同期されます。</p>
+                    <h3>生成パラメータ</h3>
+    <p class="settings-scope">新規チャットに適用する既定値です。</p>
                     <label for="system-prompt-default">システムプロンプト:</label>
-                    <textarea id="system-prompt-default" placeholder="例: あなたは親切なアシスタントです。新規チャット作成時に適用されます。" aria-label="システムプロンプト"></textarea>
+                    <textarea id="system-prompt-default" placeholder="例：あなたは親切なアシスタントです。" aria-label="システムプロンプト"></textarea>
 
                     <div class="param-grid">
                         <div>
                             <label for="max-tokens">Max Tokens:</label>
-                            <input type="number" id="max-tokens" step="1" min="1" placeholder="未設定" data-example="例:1024" aria-label="Max Tokens">
+                            <input type="number" id="max-tokens" step="1" min="1" placeholder="未設定" data-example="例：1024" aria-label="Max Tokens">
                         </div>
                         <div>
                             <label for="temperature">Temperature:</label>
-                            <input type="number" id="temperature" step="0.1" min="0" max="2" placeholder="未設定" data-example="例: 0.9" aria-label="Temperature">
+                            <input type="number" id="temperature" step="0.1" min="0" max="2" placeholder="未設定" data-example="例：0.9" aria-label="Temperature">
                         </div>
                         <div>
                             <label for="top-k">Top K:</label>
-                            <input type="number" id="top-k" step="1" min="1" placeholder="未設定" data-example="例: 40" aria-label="Top K">
+                            <input type="number" id="top-k" step="1" min="1" placeholder="未設定" data-example="例：40" aria-label="Top K">
                         </div>
                         <div>
                             <label for="top-p">Top P:</label>
-                            <input type="number" id="top-p" step="0.01" min="0" max="1" placeholder="未設定" data-example="例: 0.95" aria-label="Top P">
+                            <input type="number" id="top-p" step="0.01" min="0" max="1" placeholder="未設定" data-example="例：0.95" aria-label="Top P">
                         </div>
                     </div>
 
 
                 </div>
-<section class="settings-group" id="dummy-settings"><h2>ダミープロンプト</h2>
+<section class="settings-group" id="dummy-settings"><h2 data-settings-help="help-dummy">ダミープロンプト</h2>
+    <p class="settings-footer">AIへの送信時だけ、会話の末尾に追加のメッセージを付けます。</p>
 
-                   <label for="dummy-user">ダミー User プロンプト (送信時のみ追加):</label>
-                   <textarea id="dummy-user" placeholder="API送信直前に user ロールとして履歴末尾に追加されます" aria-label="ダミー User プロンプト"></textarea>
+                   <label for="dummy-user">ダミーUserプロンプト（ユーザー役）:</label>
+                   <textarea id="dummy-user" aria-label="ダミーUserプロンプト（ユーザー役）"></textarea>
                    <div style="margin-left: 15px; margin-top: -5px; margin-bottom: 10px;">
                     <label class="checkbox-label" style="font-size: 12px;">
                         <input type="checkbox" id="apply-dummy-to-proofread">
-                        校正時にも適用する
+                        ダミーUserを校正にも使用
                     </label>
                     <label class="checkbox-label" style="font-size: 12px;">
                         <input type="checkbox" id="apply-dummy-to-translate">
-                        思考プロセス翻訳時にも適用する
+                        ダミーUserを思考翻訳にも使用
                     </label>
                     </div>
-                   <label for="dummy-model">ダミー Model プロンプト (送信時のみ追加):</label>
-                   <textarea id="dummy-model" placeholder="API送信直前に model ロールとして履歴最末尾に追加されます" aria-label="ダミー Model プロンプト"></textarea>
+                   <label for="dummy-model">ダミーModelプロンプト（AI役）:</label>
+                   <textarea id="dummy-model" aria-label="ダミーModelプロンプト（AI役）"></textarea>
 
                    <label class="checkbox-label">
                        <input type="checkbox" id="reverse-dummy-order">
-                       ダミーUserプロンプトとダミーModelプロンプトの順序を入れ替える
+                       ダミープロンプトの順序を反転
                    </label>
-                   <p style="font-size: 11px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px;">
-                       チェック時、API送信時に（User→ダミーModel→ダミーUser）の順序で追加されます。
-                   </p>
 
                    <label class="checkbox-label">
                        <input type="checkbox" id="concat-dummy-model">
                        ダミーモデルと回答を連結
                    </label>
-                   <p style="font-size: 11px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px;">
+                   <p class="settings-footer">
                        チェック時、モデル応答の先頭に上記ダミーModelの内容を付与。
                    </p>
 
 
 </section>
 <section class="settings-group" id="profile-theme-settings"><h2>個別テーマ</h2>
-<label class="checkbox-label"><input type="checkbox" id="profile-theme-override" aria-controls="profile-theme-editor">テーマを個別に設定</label>
+<label class="checkbox-label"><input type="checkbox" id="profile-theme-override" aria-controls="profile-theme-editor">個別テーマを使用</label>
 </section>
 <div id="profile-theme-editor" class="profile-appearance-editor settings-dependent-group" data-appearance-editor="profile" data-kind="theme" hidden></div>
 <section class="settings-group" id="profile-appearance-settings"><h2>個別背景・表示効果</h2>
-    <p class="settings-scope">個別テーマと個別背景はプロファイルごとにDropboxで同期されます。</p>
-<label class="checkbox-label"><input type="checkbox" id="profile-appearance-override" aria-controls="profile-appearance-editor">背景・表示効果を個別に設定</label>
+<label class="checkbox-label"><input type="checkbox" id="profile-appearance-override" aria-controls="profile-appearance-editor">個別の背景・表示効果を使用</label>
 </section>
 <div id="profile-appearance-editor" class="profile-appearance-editor settings-dependent-group" data-appearance-editor="profile" data-kind="appearance" hidden></div>
 </div>
@@ -668,155 +653,144 @@
                         </label>
                         <label class="checkbox-label">
                             <input type="checkbox" id="enable-thought-translation">
-                            思考プロセスを日本語に翻訳する
+                            日本語に翻訳
                         </label>
-                        <label for="thought-translation-model">思考翻訳用モデル:</label>
-                        <select id="thought-translation-model" aria-label="思考翻訳用モデル"><option value="">選択してください</option></select>
+                        <label for="thought-translation-model">思考翻訳モデル:</label>
+                        <select id="thought-translation-model" aria-label="思考翻訳モデル"><option value="">未設定</option></select>
                         <p id="thought-translation-route-note" class="model-route-note hidden" aria-live="polite"></p>
 
 </section>
 <div class="settings-group" id="proofreading-settings">
-                        <h3>校正機能</h3>
+                        <h3>文章校正</h3>
                         <label class="checkbox-label">
                             <input type="checkbox" id="enable-proofreading">
-                            生成後に別のモデルで文章を校正する
+                            生成した回答を自動で校正
                         </label>
-                        <p class="settings-footer">チェック時、最初の応答生成に成功した後、下記設定で校正処理が実行されます。</p>
+                        <p class="settings-footer">回答の生成後、校正モデルに文章を送って整えます。</p>
 
                         <div id="proofreading-options">
                             <label for="proofreading-model-name">校正モデル:</label>
-                            <select id="proofreading-model-name" aria-label="校正モデル"><option value="">選択してください</option></select>
+                            <select id="proofreading-model-name" aria-label="校正モデル"><option value="">未設定</option></select>
                             <p id="proofreading-route-note" class="model-route-note hidden" aria-live="polite"></p>
 
-                            <label for="proofreading-system-instruction">校正用システムプロンプト:</label>
-                            <textarea id="proofreading-system-instruction" placeholder="例: あなたはプロの編集者です。受け取った文章をより自然で分かりやすく校正してください。" aria-label="校正用システムプロンプト"></textarea>
+                            <label for="proofreading-system-instruction">校正プロンプト:</label>
+                            <textarea id="proofreading-system-instruction" placeholder="例：意味を保ちながら、自然で分かりやすい文章に校正してください。" aria-label="校正プロンプト"></textarea>
                         </div>
                     </div>
 <section class="settings-group" id="chat-title-settings">
-                        <h2>タイトル自動生成機能</h2>
-                        <p class="settings-footer">新規チャットの最初のメッセージを送信し、チャットのタイトルを生成します。</p>
+                        <h2>チャットタイトル</h2>
+                        <p class="settings-footer">新規チャットで最初に送信したメッセージを、タイトル生成モデルに送ります。</p>
                         <label class="checkbox-label">
                             <input type="checkbox" id="enable-chat-title-generation">
-                            新規チャットのタイトルを自動生成する
+                            タイトルを自動生成
                         </label>
-                        <label for="chat-title-model">タイトル生成用モデル:</label>
-                        <select id="chat-title-model"><option value="">選択してください</option></select>
-                        <label for="chat-title-system-prompt">タイトル生成用プロンプト:</label>
+                        <label for="chat-title-model">タイトル生成モデル:</label>
+                        <select id="chat-title-model"><option value="">未設定</option></select>
+                        <label for="chat-title-system-prompt">タイトル生成プロンプト:</label>
                         <textarea id="chat-title-system-prompt"></textarea>
                     </section>
-                    <p class="settings-category-scope">このカテゴリの設定は全プロファイル共通で、Dropboxで同期されます。</p>
+                    <p class="settings-category-scope">このカテゴリの設定は全プロファイル共通です。</p>
 </div>
 <div id="settings-panel-memory-context" class="settings-category-panel" data-settings-panel="memory-context" aria-label="メモリ・コンテキスト" hidden>
 <div class="settings-group" id="memory-settings-container">
-                    <h3>メモリ機能</h3>
-                    <p class="settings-footer">好みや指示を記憶し、別のチャットでも応答に反映します。記憶はプロファイルごとに保存され、Dropboxで同期されます。</p>
+                    <h3>プロファイルメモリ</h3>
+                    <p class="settings-footer">会話から得た好みや指示を保存し、同じプロファイルの別のチャットでも回答に活用します。</p>
                     <label class="checkbox-label">
                         <input type="checkbox" id="enable-memory-toggle">
-                        メモリ機能を有効にする
+                        プロファイルメモリを使用
                     </label>
                     <div id="memory-options-container">
-                        <label for="memory-auto-save-interval">自動学習の間隔:</label>
+                        <label for="memory-auto-save-interval">自動記憶の間隔:</label>
                         <select id="memory-auto-save-interval">
                             <option value="10">10メッセージごと</option>
                             <option value="20">20メッセージごと</option>
                             <option value="30">30メッセージごと</option>
                             <option value="40">40メッセージごと</option>
                             <option value="50">50メッセージごと</option>
-                            <option value="0">自動学習OFF</option>
+                            <option value="0">オフ</option>
                         </select>
-                        <p style="font-size: 11px; color: var(--text-secondary); margin-top: 8px;">
-                            ユーザーの送信1回につき1メッセージとして数えます。
-                        </p>
-                        <button id="manage-memory-btn" class="settings-row-action settings-action-button">記憶を管理する</button>
+                        <button id="manage-memory-btn" class="settings-row-action settings-action-button">記憶を管理</button>
                     </div>
 </div>
-<div class="settings-group" id="memory-extraction-settings"><h2>記憶抽出</h2>
+<div class="settings-group" id="memory-extraction-settings"><h2 data-settings-help="help-memory">記憶の抽出</h2>
 <label for="memory-extraction-model">記憶抽出モデル:</label>
-                    <select id="memory-extraction-model" aria-describedby="memory-extraction-scope"><option value="">選択してください</option></select>
-                    <p class="settings-footer" id="memory-extraction-scope">モデルが未設定の場合は自動学習を実行しません。</p>
+                    <select id="memory-extraction-model" aria-describedby="memory-extraction-scope"><option value="">未設定</option></select>
+                    <p class="settings-footer" id="memory-extraction-scope">会話から記憶する情報を選び出します。</p>
                     <label for="memory-extraction-prompt">記憶抽出プロンプト:</label>
-                    <textarea id="memory-extraction-prompt" rows="6" aria-describedby="memory-extraction-prompt-note"></textarea>
-                    <p class="settings-description" id="memory-extraction-prompt-note">既存の記憶、会話履歴、出力形式は自動で追加されます。</p>
+                    <textarea id="memory-extraction-prompt" rows="6"></textarea>
                     <button id="reset-memory-extraction-prompt" class="settings-reset-button settings-row-action" data-settings-action="run" data-settings-editor="memory-extraction-prompt" type="button">初期プロンプトに戻す</button>
                 </div>
 <div class="settings-group" id="summary-settings">
-                        <h4>コンテキスト圧縮(要約)機能</h4>
+                        <h4>会話要約</h4>
                         <p class="settings-footer">
-                            長くなったチャット履歴を要約し、AIに送信するコンテキストを圧縮します。
+                            長くなった会話を要約し、以降の送信では要約した範囲の履歴を要約文で置き換えます。
                         </p>
-    <p class="settings-scope">記憶抽出・要約の設定は全プロファイル共通で、Dropboxで同期されます。</p>
+    <p class="settings-scope">記憶抽出と会話要約の設定は全プロファイル共通です。</p>
                         <label class="checkbox-label">
                             <input type="checkbox" id="enable-summary-button-toggle">
-                            チャット画面に要約ボタンを表示する
+                            チャットに要約ボタンを表示
                         </label>
-                        <label for="summary-model-name">要約用モデル:</label>
-                        <select id="summary-model-name" aria-label="要約用モデル"><option value="">選択してください</option></select>
+                        <label for="summary-model-name">要約モデル:</label>
+                        <select id="summary-model-name" aria-label="要約モデル"><option value="">未設定</option></select>
                         <p id="summary-route-note" class="model-route-note hidden" aria-live="polite"></p>
-                        <label for="summary-system-prompt">要約実行時のシステムプロンプト:</label>
-                        <textarea id="summary-system-prompt" placeholder="要約を実行するAIへの指示を入力します。" aria-label="要約実行時のシステムプロンプト"></textarea>
+                        <label for="summary-system-prompt">要約プロンプト:</label>
+                        <textarea id="summary-system-prompt" placeholder="例：決まったことと今後の課題を残してください。" aria-label="要約プロンプト"></textarea>
                     </div>
 </div>
 <div id="settings-panel-tools-integrations" class="settings-category-panel" data-settings-panel="tools-integrations" aria-label="ツール・外部連携" hidden>
 <section class="settings-group" id="function-calling-settings">
-        <h2>Function Calling</h2>
+        <h2 data-settings-help="help-function-calling">Function Calling</h2>
         <label class="checkbox-label">
             <input type="checkbox" id="gemini-enable-function-calling-toggle" aria-describedby="function-calling-description">
-            Function Calling を使用する
+            Function Callingを使用
         </label>
-        <p class="settings-footer" id="function-calling-description">AIが外部ツールを利用できるようにします。Google Searchより優先されます。</p>
-    <p class="settings-scope">従来方式は全プロファイル共通、ほかの設定はプロファイルごとに適用されます。いずれもDropboxで同期されます。</p>
+        <p class="settings-footer" id="function-calling-description">AIが必要に応じて、Web検索や画像生成などのツールを呼び出せるようにします。</p>
+    <p class="settings-scope">従来方式の切り替えは全プロファイル共通です。</p>
         <label class="checkbox-label">
-            <input type="checkbox" id="legacy-function-calling-toggle" aria-describedby="legacy-function-calling-description">
-            従来のFunction Calling方式を使用する
+            <input type="checkbox" id="legacy-function-calling-toggle">
+            従来方式を使用
         </label>
-        <p class="settings-description" id="legacy-function-calling-description">互換性の問題が発生する場合に有効にしてください。</p>
         <label class="checkbox-label">
-            <input type="checkbox" id="allow-prompt-ui-changes" aria-describedby="prompt-ui-changes-description">
-            プロンプトによるUI変更を許可する
+            <input type="checkbox" id="allow-prompt-ui-changes">
+            AIによる外観の変更を許可
         </label>
-        <p class="settings-description" id="prompt-ui-changes-description">プロンプトで背景画像やUIの透明度を変更できるようにします。</p>
         <label class="checkbox-label">
-            <input type="checkbox" id="force-function-calling-toggle" aria-describedby="force-function-calling-description">
-            全ての応答でFunctionCallingを強制する
+            <input type="checkbox" id="force-function-calling-toggle">
+            ツール呼び出しを必須にする
         </label>
-        <p class="settings-description" id="force-function-calling-description">すべての応答でモデルに関数呼び出しを要求します。</p>
     </section>
 <section class="settings-group" id="gemini-grounding-param">
-        <h2>検索設定</h2>
+        <h2>Google Search（Gemini）</h2>
         <label class="checkbox-label">
             <input type="checkbox" id="gemini-enable-grounding-toggle" aria-describedby="google-search-description google-search-tool-note">
-            ネットから情報を取得させる (Google Search)
+            Google Searchを使用
         </label>
-        <p class="settings-description" id="google-search-description">検索がモデルの推論内で行われ、引用が返らない場合があります。</p>
-        <p class="settings-footer" id="google-search-tool-note">Function Calling と Google Search は同時に使用できません。</p>
-    <p class="settings-scope">プロファイルごとの設定です。Dropboxで同期されます。</p>
+        <p class="settings-footer" id="google-search-description">Geminiが回答に必要な情報をGoogleで検索します。出典が表示されないこともあります。</p>
+        <p class="settings-footer" id="google-search-tool-note">Geminiでは両方をオンにすると、Function Callingが優先されます。</p>
+    <p class="settings-scope">プロファイルごとの設定です。</p>
     </section>
-<section class="settings-group" id="google-search-settings"><h2>Google Custom Search</h2>
-<p class="settings-footer">Function CallingによるWeb検索に使用します。</p>
-    <details class="settings-footer settings-setup-details">
-        <summary>APIキーと検索エンジンIDの設定方法</summary>
-        <p><a href="https://developers.google.com/custom-search/v1/overview" target="_blank" rel="noopener">Google Custom Search API</a>を利用し、1日100回まで無料です。<br>
-                            検索エンジンIDは<a href="https://programmablesearchengine.google.com/" target="_blank" rel="noopener">Googleのサイト</a>で検索エンジンを作成し取得して下さい。タグ内の"cx="以降の文字列がIDです。
-                        </p>
-    </details><label for="google-search-api-key">Google Search APIキー:</label><input type="password" id="google-search-api-key" placeholder="未設定" data-example="APIキーを入力"><label for="google-search-engine-id">検索エンジンID (CX):</label><input type="text" id="google-search-engine-id" placeholder="未設定" data-example="検索エンジンIDを入力">
+<section class="settings-group" id="google-search-settings"><h2 data-settings-help="help-google-custom-search">Google Custom Search</h2>
+<p class="settings-footer">Function CallingのWeb検索ツールに使用します。</p>
+    <p class="settings-footer">新規受付は終了しました。既存利用者向けのサービスは2027年1月1日に終了予定です。</p>
+    <label for="google-search-api-key">Google Custom Search APIキー:</label><input type="password" id="google-search-api-key" placeholder="未設定" data-example="APIキーを入力"><label for="google-search-engine-id">検索エンジンID（cx）:</label><input type="text" id="google-search-engine-id" placeholder="未設定" data-example="検索エンジンIDを入力">
 </section>
 <div class="settings-group" id="stable-diffusion-settings">
-                    <h3>画像生成 (Stable Diffusion)</h3>
+                    <h3>画像生成（Stable Diffusion）</h3>
                     <p class="settings-footer">
-                        ローカルネットワーク上のStable Diffusion WebUIで画像を生成します。Forge/Reforgeは <code>--listen</code> を指定して起動してください。
+                        Stable Diffusion WebUIに接続して画像を生成します。
                     </p>
 
-                    <label for="sd-api-url">WebUI のURL:</label>
-                    <input type="text" id="sd-api-url" placeholder="未設定" data-example="例: http://127.0.0.1:7860">
+                    <label for="sd-api-url" data-settings-help="help-webui">WebUIのURL:</label>
+                    <input type="text" id="sd-api-url" placeholder="未設定" data-example="例：http://127.0.0.1:7860">
 
                     <div class="param-grid">
                         <div>
-                            <label for="sd-api-user">ユーザー名 (任意):</label>
-                            <input type="text" id="sd-api-user" placeholder="未設定" data-example="Basic認証ユーザー名">
+                            <label for="sd-api-user">ユーザー名（任意）:</label>
+                            <input type="text" id="sd-api-user" placeholder="未設定" data-example="Basic認証のユーザー名">
                         </div>
                         <div>
-                            <label for="sd-api-password">パスワード (任意):</label>
-                            <input type="password" id="sd-api-password" placeholder="未設定" data-example="Basic認証パスワード">
+                            <label for="sd-api-password">パスワード（任意）:</label>
+                            <input type="password" id="sd-api-password" placeholder="未設定" data-example="Basic認証のパスワード">
 
                         </div>
                     </div>
@@ -828,76 +802,76 @@
 
 
                 </div>
-<section class="settings-group" id="image-quality-settings"><h2>画像クオリティチェッカー</h2>
+<section class="settings-group" id="image-quality-settings"><h2>生成画像の品質チェック</h2>
 
                         <label class="checkbox-label">
                             <input type="checkbox" id="sd-enable-quality-checker" aria-controls="sd-quality-checker-options">
-                            生成画像クオリティチェッカーを有効にする
+                            品質チェックを使用
                         </label>
-                        <p class="sd-description">
-                            生成画像がプロンプトに沿っているか、画像対応モデルで確認します。
-                        </p>
+                        <p class="settings-footer">生成画像がプロンプトに沿っているか、画像対応モデルで確認します。</p>
                         <div id="sd-quality-checker-options" class="settings-dependent-group hidden">
-                            <label for="sd-qc-model">チェック用Visionモデル:</label>
-                            <select id="sd-qc-model"><option value="">選択してください</option></select>
+                            <label for="sd-qc-model">画像評価モデル:</label>
+                            <select id="sd-qc-model"><option value="">未設定</option></select>
 
-                            <label for="sd-qc-prompt">チェック用システムプロンプト:</label>
+                            <label for="sd-qc-prompt">画像評価プロンプト:</label>
                             <textarea id="sd-qc-prompt" rows="5"></textarea>
 
                             <div class="settings-group-subsection">
-                                <label for="sd-qc-retries">リトライ上限回数:</label>
-                                <input type="number" id="sd-qc-retries" min="0" max="10" step="1" placeholder="未設定" data-example="例: 3">
-                                <p class="sd-description" style="margin-top: 4px;">NG判定後にプロンプトを改善して再生成する回数の上限です。</p>
+                                <label for="sd-qc-retries">最大リトライ回数:</label>
+                                <input type="number" id="sd-qc-retries" min="0" max="10" step="1" placeholder="未設定" data-example="例：3">
+                                <p class="sd-description">品質チェックで基準を満たさないときの上限です。</p>
 
-                                <label for="sd-prompt-improve-model">プロンプト改善用モデル:</label>
-                                <select id="sd-prompt-improve-model"><option value="">選択してください</option></select>
+                                <label for="sd-prompt-improve-model">プロンプト改善モデル:</label>
+                                <select id="sd-prompt-improve-model"><option value="">未設定</option></select>
 
-                                <label for="sd-prompt-improve-system-prompt">プロンプト改善用システムプロンプト:</label>
+                                <label for="sd-prompt-improve-system-prompt">プロンプト改善の指示:</label>
                                 <textarea id="sd-prompt-improve-system-prompt" rows="5"></textarea>
                             </div>
                         </div>
 
 </section>
-    <p class="settings-category-scope">Google Custom Search・画像生成・画像クオリティチェックの設定は全プロファイル共通で、Dropboxで同期されます。</p>
+    <p class="settings-category-scope">Google Custom Search、画像生成、品質チェックの設定は全プロファイル共通です。</p>
 </div>
 <div id="settings-panel-document-search" class="settings-category-panel" data-settings-panel="document-search" aria-label="資料・検索" hidden>
-<section class="settings-group" id="document-embedding-settings"><h2>意味検索・検索モデル</h2>
-    <p class="settings-scope">有効化とモデル選択は共通設定で、Dropboxで同期されます。取得したモデルとベクトルは端末に保存されます。</p>
+<section class="settings-group" id="document-embedding-settings"><h2 data-settings-help="help-semantic-search">意味検索</h2>
+    <p class="settings-footer">単語の一致に加えて、文章の意味や関連性から資料を検索します。例えば「食事」で検索すると、「料理」や「レストラン」に関する資料も見つかることがあります。</p>
+    <p class="settings-scope">モデルと検索用データはDropboxで同期されません。</p>
 <label class="checkbox-label">
-    <input type="checkbox" id="document-embedding-enabled"> 資料の意味検索を有効にする
+    <input type="checkbox" id="document-embedding-enabled"> 意味検索を使用
 </label>
 <div class="settings-group-subsection">
     <label for="document-embedding-model">意味検索モデル</label>
     <select id="document-embedding-model"></select>
     <p id="document-embedding-status" class="settings-description" role="status" aria-live="polite"></p>
-    <button type="button" class="settings-row-action document-library-action" id="document-embedding-download" data-settings-action="run">モデルを取得</button>
-    <button type="button" class="settings-row-action document-library-action" id="document-embedding-remove" data-settings-action="danger">モデルキャッシュを削除</button>
+    <button type="button" class="settings-row-action document-library-action" id="document-embedding-download" data-settings-action="run">モデルをダウンロード</button>
+    <button type="button" class="settings-row-action document-library-action" id="document-embedding-remove" data-settings-action="danger">モデルと検索用データを削除</button>
 </div>
 </section>
 </div>
 <div id="settings-panel-chat-operation" class="settings-category-panel" data-settings-panel="chat-operation" aria-label="チャット操作" hidden>
-<section class="settings-group" id="chat-behavior-settings"><h2>チャット操作</h2>
-    <p class="settings-scope">チャット操作と画面移動・ヘッダー操作の設定はDropboxで同期されません。</p>
+<section class="settings-group" id="chat-behavior-settings"><h2>入力と表示</h2>
+    <p class="settings-scope">入力・画面移動・ヘッダーと操作ボタンの設定は、このブラウザに保存され、Dropboxでは同期されません。</p>
 <label class="checkbox-label">
                        <input type="checkbox" id="enter-to-send">
-                       Enterキーで送信する
+                       Enterキーで送信
                    </label><label class="checkbox-label">
                     <input type="checkbox" id="auto-scroll-toggle">
-                            メッセージの更新後に自動的に最下部へスクロールする
+                            最下部へ自動スクロール
                     </label>
 <label class="checkbox-label">
             <input type="checkbox" id="enable-text-formatting-toggle">
-            文章整形機能を有効にする
+            文章整形を使用
         </label>
+<p class="settings-footer">チャットの操作メニューから文章を整形できます。</p>
 </section>
 <section class="settings-group" id="chat-navigation-settings"><h2>画面移動</h2>
 <p style="height:10px"></p><label class="checkbox-label">
                        <input type="checkbox" id="swipe-navigation-toggle">
-                       左右スワイプで画面を移動する
+                       スワイプで画面を切り替える
                    </label>
 </section>
 <section class="settings-group" id="swipe-destinations" aria-labelledby="swipe-destinations-title">
-    <h2 id="swipe-destinations-title">チャットの右側に表示する画面</h2>
+    <h2 id="swipe-destinations-title">チャットの右側に並べる画面</h2>
     <label class="checkbox-label"><input type="checkbox" id="swipe-destination-library" value="library" disabled>ライブラリ</label>
     <label class="checkbox-label"><input type="checkbox" id="swipe-destination-information" value="information" disabled>情報管理</label>
     <label class="checkbox-label"><input type="checkbox" id="swipe-destination-settings" value="settings" checked disabled>設定</label>
@@ -905,45 +879,44 @@
 <section class="settings-group" id="chat-header-settings"><h2>ヘッダー・操作ボタン</h2>
 <p style="height:10px"></p><label class="checkbox-label">
                         <input type="checkbox" id="header-auto-hide-toggle">
-                        チャット画面のヘッダーを自動的に隠す
+                        ヘッダーを自動で隠す
                     </label>
-<p style="font-size: 11px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px;">
-                         PCではマウスオーバー、スマホではタップで表示されます。
-                    </p>
+<p class="settings-footer">ヘッダーは画面上部にポインターを移動するか、タッチ操作でチャット画面をタップすると表示できます。</p>
 <p style="height:10px"></p><label for="floating-panel-behavior">フローティングボタンの表示:</label>
 <select id="floating-panel-behavior" aria-label="フローティングボタンの表示">
-                       <option value="on-click">クリック/タップで表示 (時間経過で非表示)</option>
-                       <option value="always">常時表示</option>
-                       <option value="hidden">常時非表示</option>
+                       <option value="on-click">クリック・タップで表示</option>
+                       <option value="always">常に表示</option>
+                       <option value="hidden">常に非表示</option>
                    </select>
+<p class="settings-footer">クリック・タップで表示したボタンは、しばらくすると隠れます。</p>
 </section>
 <section class="settings-group" id="streaming-settings">
                         <h2>ストリーミング出力</h2>
-    <p class="settings-scope">全プロファイル共通。Dropboxで同期されます。</p>
+    <p class="settings-scope">全プロファイル共通です。</p>
                         <label class="checkbox-label">
                             <input type="checkbox" id="enable-streaming-output" aria-describedby="streaming-output-description streaming-output-support">
-                            ストリーミング出力を有効にする
+                            ストリーミング出力を使用
                         </label>
-                        <p class="settings-description" id="streaming-output-description">AIの回答を生成中に順次表示します。</p>
-                        <p class="settings-description" id="streaming-output-support">現在はGeminiとOpenRouterに対応しています。</p>
+                        <p class="settings-footer" id="streaming-output-description">回答を生成しながら表示します。</p>
+                        <p class="settings-footer" id="streaming-output-support">GeminiとOpenRouterの対応するテキストモデルで利用できます。</p>
                     </section>
 </div>
 <div id="settings-panel-appearance" class="settings-category-panel" data-settings-panel="appearance" aria-label="テーマ・表示" hidden>
 <section class="settings-group" id="global-theme-editor" data-appearance-editor="global" data-kind="theme">
     <h2>共通テーマ</h2>
-    <label for="dark-mode-toggle">アプリのテーマ:</label>
+    <label for="dark-mode-toggle">テーマ:</label>
     <select id="dark-mode-toggle">
         <option value="light">ライトモード</option>
         <option value="dark">ダークモード</option>
     </select>
 </section>
 <section class="settings-group" id="global-color-editor" data-appearance-editor="global" data-kind="theme">
-    <h2>色設定</h2>
+    <h2>配色</h2>
                    <div class="color-settings-section">
-                       <label for="theme-color-mode-select">色の適用方式</label>
-                       <select id="theme-color-mode-select" aria-label="色の適用方式">
-                                   <option value="accent">アクセントカラー</option>
-                                   <option value="individual">個別設定</option>
+                       <label for="theme-color-mode-select">カラー設定方式</label>
+                       <select id="theme-color-mode-select" aria-label="カラー設定方式">
+                                   <option value="accent">アクセントカラーで統一</option>
+                                   <option value="individual">個別に指定</option>
                                </select>
                        <div id="accent-color-settings" class="theme-setting-subsection">
                            <div class="color-setting-row">
@@ -956,13 +929,13 @@
                        </div>
                        <div id="individual-color-settings" class="theme-setting-subsection">
                            <div class="color-setting-row">
-                               <label class="color-setting-label" for="header-color-input">ヘッダー</label>
+                               <label class="color-setting-label" for="header-color-input">ヘッダーの色</label>
                                <div class="color-setting-controls">
                                    <input type="color" id="header-color-input">
                                    <button id="reset-header-color-btn" class="settings-reset-button color-reset-button" type="button">リセット</button>
                                </div>
                            </div>
-                           <label for="header-text-color-mode-select">ヘッダー文字</label>
+                           <label for="header-text-color-mode-select">ヘッダー文字色の設定</label>
                                    <select id="header-text-color-mode-select" aria-label="ヘッダー文字色">
                                        <option value="auto">自動</option>
                                        <option value="custom">手動</option>
@@ -975,21 +948,21 @@
                                </div>
                            </div>
                            <div class="color-setting-row">
-                               <label class="color-setting-label" for="send-button-color-input">送信ボタン</label>
+                               <label class="color-setting-label" for="send-button-color-input">送信ボタンの色</label>
                                <div class="color-setting-controls">
                                    <input type="color" id="send-button-color-input">
                                    <button id="reset-send-button-color-btn" class="settings-reset-button color-reset-button" type="button">リセット</button>
                                </div>
                            </div>
                            <div class="color-setting-row">
-                               <label class="color-setting-label" for="other-button-color-input">その他ボタン</label>
+                               <label class="color-setting-label" for="other-button-color-input">その他のボタンの色</label>
                                <div class="color-setting-controls">
                                    <input type="color" id="other-button-color-input">
                                    <button id="reset-other-button-color-btn" class="settings-reset-button color-reset-button" type="button">リセット</button>
                                </div>
                            </div>
                            <div class="color-setting-row">
-                               <label class="color-setting-label" for="user-message-color-input">ユーザーメッセージ</label>
+                               <label class="color-setting-label" for="user-message-color-input">ユーザーメッセージの色</label>
                                <div class="color-setting-controls">
                                    <input type="color" id="user-message-color-input">
                                    <button id="reset-user-message-color-btn" class="settings-reset-button color-reset-button" type="button">リセット</button>
@@ -1000,33 +973,31 @@
 </section>
 <div class="settings-group" id="global-appearance-editor" data-appearance-editor="global" data-kind="appearance">
                     <h2>背景・表示効果</h2>
-                    <p class="settings-scope">共通テーマ・色・背景はDropboxで同期されます。個別設定を有効にしたプロファイルでは個別設定が優先されます。</p>
+                    <p class="settings-scope">個別設定をオンにしたプロファイルでは、共通設定より個別設定が優先されます。</p>
                     <label for="background-image-input">背景画像</label>
                     <div class="image-upload-controls">
                         <!-- 非表示のファイル入力 -->
                         <input type="file" id="background-image-input" accept="image/jpeg, image/png, image/gif, image/webp" class="hidden">
                         <!-- 表示されるアップロードボタン -->
-                        <button id="upload-background-btn" class="settings-action-button" type="button">画像を選択...</button>
+                        <button id="upload-background-btn" class="settings-action-button" type="button">画像を選択…</button>
                         <!-- サムネイルプレビュー -->
                         <span class="settings-background-empty">未設定</span>
                         <img id="background-thumbnail" src="" alt="背景画像プレビュー" class="background-thumbnail hidden">
                         <!-- 削除ボタン (初期非表示) -->
-                        <button id="delete-background-btn" class="settings-row-action settings-delete-button hidden" data-settings-action="danger" type="button">画像を削除</button>
+                        <button id="delete-background-btn" class="settings-row-action settings-delete-button hidden" data-settings-action="danger" type="button">背景画像を外す</button>
                     </div>
-                    <p>画像はブラウザ内のデータベースに保存。<br>
-                        可読性のため画像の上に半透明のレイヤーを表示。
-                    </p>
+                    <p class="settings-footer">背景画像に半透明の色を重ねて文字を読みやすくできます。</p>
                     <div class="settings-slider-container">
-                        <label for="overlay-opacity-slider">オーバーレイの濃さ:</label>
+                        <label for="overlay-opacity-slider">背景オーバーレイの不透明度:</label>
                         <div class="settings-slider-control"><input type="range" id="overlay-opacity-slider" min="0" max="95" step="5"><span id="overlay-opacity-value" aria-hidden="true"></span></div>
                     </div>
                     <div class="settings-slider-container">
-                        <label for="message-opacity-slider">メッセージバブルの濃さ:</label>
+                        <label for="message-opacity-slider">メッセージ背景の不透明度:</label>
                         <div class="settings-slider-control"><input type="range" id="message-opacity-slider" min="10" max="100" step="5"><span id="message-opacity-value" aria-hidden="true"></span></div>
                       </div>
                 </div>
 <section class="settings-group" id="display-settings"><h2>端末ごとの表示設定</h2>
-    <p class="settings-scope">これらの設定はDropboxで同期されません。</p>
+    <p class="settings-scope">これらの設定は、このブラウザに保存され、Dropboxでは同期されません。</p>
 <div class="chat-display-settings-row" aria-label="チャット本文の表示設定">
                        <div class="chat-display-setting">
                            <label for="chat-font-size-select">文字サイズ:</label>
@@ -1069,45 +1040,38 @@
                            </select>
                        </div>
                    </div><label for="font-family-input">アプリのフォント:</label>
-<input type="text" id="font-family-input" placeholder="デフォルト" aria-label="アプリ全体のフォント">
+<input type="text" id="font-family-input" placeholder="既定のフォント" aria-label="アプリ全体のフォント">
 <p style="font-size: 11px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px;">
-                        端末またはPCにインストールされているフォント名を指定。
+                        この端末にインストールされているフォントの名前を入力します。
                    </p><label class="checkbox-label">
                        <input type="checkbox" id="enable-wide-mode-toggle">
-                       PC表示時にワイドモードを有効にする
+                       ワイドモード
                    </label>
 <p style="font-size: 11px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px;">
-                        画面幅が800px以上の場合に、チャット画面の横幅を広げます。
+                        ブラウザの表示幅が800pxを超えると、チャット画面の横幅を広げます。
                    </p>
 </section>
 </div>
 <div id="settings-panel-data-sync" class="settings-category-panel" data-settings-panel="data-sync" aria-label="データ・同期" hidden>
 <div class="settings-group" id="data-sync-group">
                     <div class="sync-header">
-                        <h3>
-                            データ同期
+                        <h3 data-settings-help="help-dropbox-sync">
+                            Dropbox同期
                         </h3>
                     </div>
 
                     <div class="sync-setting-row">
-                        <label for="dropbox-app-key-input">Dropbox App Key:</label>
-                        <input type="text" id="dropbox-app-key-input" autocomplete="off" placeholder="未設定" data-example="例: <YOUR_DROPBOX_APP_KEY>" aria-label="Dropbox App Key">
-                        <p style="font-size: 11px; color: var(--text-secondary); margin-top: 8px;">
-                            App ConsoleのApp Keyを入力し、認証時に表示されるURLをRedirect URIに完全一致で登録してください。キーの変更時は連携解除と再認証が必要な場合があります。
-                        </p>
+                        <label for="dropbox-app-key-input" data-settings-help="help-dropbox-key">Dropbox App Key:</label>
+                        <input type="text" id="dropbox-app-key-input" autocomplete="off" placeholder="未設定" data-example="例：<YOUR_DROPBOX_APP_KEY>" aria-label="Dropbox App Key">
                     </div>
 
                     <p class="settings-footer">
-                        Dropboxアカウントと連携して、履歴・プロファイル・共通設定などをブラウザ間で同期します。<br>
-                        文字サイズや送信・スワイプ操作などの端末設定、DropboxのOAuthトークン、意味検索モデルのキャッシュは同期されません。
+                        チャット履歴やプロファイル、各種設定などをブラウザ間で同期します。APIキーも同期対象に含まれます。
                     </p>
 
                     <!-- 連携前の表示 -->
                     <div id="dropbox-auth-state">
-                        <p class="sync-description">
-                            初回は同期対象がDropboxにアップロードされます。残したいデータを1つのブラウザーにまとめてから連携してください。<a href="https://github.com/fxyt2f/ChatAI-PWA" target="_blank">本機能の詳細はこちら</a>
-                        </p>
-                        <button id="dropbox-auth-btn" class="settings-row-action sync-primary-btn" data-settings-action="run">Dropboxと連携する
+                        <button id="dropbox-auth-btn" class="settings-row-action sync-primary-btn" data-settings-action="run">Dropboxと連携
                         </button>
                     </div>
 
@@ -1115,7 +1079,7 @@
                     <div id="dropbox-connected-state" class="hidden">
                         <p class="sync-description">
                             <span id="sync-status-settings-icon" class="sync-status-header-icon" title="同期ステータス"></span>
-                            <strong id="dropbox-user-name"></strong> のアカウントと連携済みです。
+                            Dropboxと連携済み（<strong id="dropbox-user-name"></strong>）
                             <span id="sync-progress-text" class="sync-progress-text"></span>
                         </p>
 
@@ -1128,7 +1092,7 @@
                             </div>
                             <p id="sync-error-message" class="sync-error-message"></p>
                             <span id="sync-error-timestamp" class="sync-error-timestamp"></span>
-                            <button id="clear-sync-error-btn" class="settings-row-action clear-sync-error-btn" data-settings-action="run">エラーをクリア</button>
+                            <button id="clear-sync-error-btn" class="settings-row-action clear-sync-error-btn" data-settings-action="run">同期エラー表示を消去</button>
                         </div>
 
                         <div class="sync-actions settings-action-list">
@@ -1138,33 +1102,34 @@
                             </button>
                         </div>
                     </div>
-                    <button id="dropbox-conflict-backups" type="button" class="settings-row-action" data-settings-action="run">同期競合のバックアップを取り出す</button>
+                    <button id="dropbox-conflict-backups" type="button" class="settings-row-action" data-settings-action="run">競合バックアップをダウンロード</button>
                 </div>
-<section class="settings-group" id="history-management-settings"><h2>履歴管理</h2>
-    <p class="settings-scope">履歴はDropboxで同期されます。ソート順は端末ごとの設定です。</p>
-<label for="history-sort-order">履歴のソート順:</label>
-<select id="history-sort-order" aria-label="履歴のソート順">
-                       <option value="updatedAt">更新日時 (新しい順)</option>
-                       <option value="createdAt">作成日時 (新しい順)</option>
+<section class="settings-group" id="history-management-settings"><h2>チャット履歴</h2>
+    <p class="settings-scope">並べ替えは、このブラウザに保存され、Dropboxでは同期されません。</p>
+<label for="history-sort-order">履歴の並べ替え:</label>
+<select id="history-sort-order" aria-label="履歴の並べ替え">
+                       <option value="updatedAt">更新日時（新しい順）</option>
+                       <option value="createdAt">作成日時（新しい順）</option>
                        <option value="title">タイトル順</option>
                    </select>
-    <button id="history-delete-mode-btn" type="button" class="settings-row-action" data-settings-action="danger">履歴を一括削除</button>
+    <button id="history-delete-mode-btn" type="button" class="settings-row-action" data-settings-action="danger">チャット履歴を一括削除</button>
 </section>
 <div class="settings-group" id="image-asset-settings">
-                    <h3>保存済み画像アセット</h3>
+                    <h3>保存済み画像</h3>
                     <div class="asset-actions settings-action-list">
-                        <button id="asset-import-btn" class="settings-row-action" data-settings-action="run">アセットを取込</button>
-                        <button id="manage-assets-btn" class="settings-row-action"><span>アセットを管理</span><span id="asset-count-display" class="settings-row-value">…</span></button>
-                        <button id="asset-export-btn" class="settings-row-action" data-settings-action="run">アセットを出力</button>
+                        <button id="asset-import-btn" class="settings-row-action" data-settings-action="run">画像をインポート</button>
+                        <button id="manage-assets-btn" class="settings-row-action"><span>画像を管理</span><span id="asset-count-display" class="settings-row-value">…</span></button>
+                        <button id="asset-export-btn" class="settings-row-action" data-settings-action="run">画像をエクスポート</button>
                         <input type="file" id="asset-import-input" accept=".zip,application/zip" class="hidden">
                     </div>
 
                     <p class="settings-footer">
-                         ZIPで画像を一括入出力します。取込では既存アセットに追加し、同名の画像は上書き前に確認します。
+                         画像をZIPファイルでまとめて入出力できます。インポート時は既存の画像に追加し、同名の画像がある場合は処理方法を確認します。
                     </p>
                 </div>
 <section class="settings-group" id="full-backup-settings">
-    <h2>全データのバックアップ</h2>
+    <h2 data-settings-help="help-backup">バックアップと復元</h2>
+    <p class="settings-footer">データをJSONファイルに保存します。バックアップにはAPIキーも含まれます。</p>
     <div class="asset-actions settings-action-list">
         <button type="button" id="full-backup-export" class="settings-row-action" data-settings-action="run">バックアップを保存</button>
         <button type="button" id="full-backup-import" class="settings-row-action" data-settings-action="run">ファイルから復元</button>
@@ -1172,14 +1137,10 @@
     </div>
 </section>
 <section class="settings-group" id="data-danger-settings"><h2>データ削除</h2>
-<details class="settings-danger-disclosure"><summary class="settings-row-action">取り扱い注意項目</summary><div class="settings-danger-actions">
+<details class="settings-danger-disclosure"><summary class="settings-row-action">このブラウザのデータ削除</summary><div class="settings-danger-actions">
 
 
-                         <button id="clear-data-btn" class="settings-row-action" data-settings-action="danger">全データクリア (履歴と設定)</button>
-                         <p style="font-size: 11px; color: var(--text-secondary); margin-top:5px; margin-bottom: 10px;">
-                              ブラウザに保存されている設定や履歴を全て削除。<BR>
-                             ！！間違えて押そうとしていないか注意！！
-                         </p>
+                         <button id="clear-data-btn" class="settings-row-action" data-settings-action="danger">このブラウザのデータを削除</button>
 
 
 </div></details>
@@ -1189,23 +1150,65 @@
 <section class="settings-group" id="app-info-settings"><h2>アプリ情報</h2>
 <p class="settings-version-row"><span>バージョン</span><span id="app-version"></span></p>
                      <button id="release-notes-btn" class="settings-row-action secondary-action-button" type="button">リリースノート</button>
-                     <a class="app-info-action settings-row-action" href="https://github.com/fxyt2f/ChatAI-PWA" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
-                     <div class="settings-action-with-note">
-                         <button id="update-app-btn" class="settings-row-action app-info-action" type="button" data-settings-action="run" aria-describedby="update-app-note">アプリを更新 (キャッシュクリア)</button>
-                         <p id="update-app-note">キャッシュ済みのアプリファイルをサーバーから再取得します。</p>
-                     </div>
+                     <a class="app-info-action settings-row-action" href="https://github.com/fxyt2f/ChatAI-PWA" target="_blank" rel="noopener noreferrer">GitHubリポジトリ</a>
+                     <button id="update-app-btn" class="settings-row-action app-info-action" type="button" data-settings-action="run" aria-describedby="update-app-note">アプリを更新</button>
+                     <p id="update-app-note" class="settings-footer">アプリのファイルをサーバーから取得し直します。</p>
 </section>
 <section class="settings-group" id="developer-settings"><h2>開発者向け</h2>
     <p class="settings-scope">この設定はDropboxで同期されません。</p>
 <label class="checkbox-label" style="margin-top: 15px;">
                     <input type="checkbox" id="debug-mode-toggle">
-                    デバッグモードを有効にする
+                    デバッグモード
                 </label>
-<p style="font-size: 11px; color: var(--text-secondary); margin-top: -5px; margin-bottom: 10px;">
-                     アプリ内の動作ログを収集・表示する機能です。開発者向け。
+<p class="settings-footer">
+                     アプリの動作ログを記録・表示します。
                 </p>
 </section>
 </div>
+<template id="help-connection">
+    <p>待機時間を固定しない場合は、最大待機時間に達するまでリトライのたびに待機時間が倍になります。</p>
+    <p>APIタイムアウトは指定時間を超えた呼び出しを中断します。自動リトライの対象で、残り回数がある場合はリトライします。</p>
+</template>
+<template id="help-dummy">
+    <p>ダミーUserはユーザーの発言、ダミーModelはAIの発言として送ります。</p>
+    <p>通常はダミーUser、ダミーModelの順です。「順序を反転」をオンにするとダミーModel、ダミーUserの順になります。</p>
+</template>
+<template id="help-memory">
+    <p>自動記憶は、ユーザーが送信したメッセージ数に応じて新しい記憶を抽出します。記憶抽出モデルが未設定の場合は実行されません。</p>
+    <p>記憶抽出プロンプトには、既存の記憶、会話履歴、出力形式が自動で追加されます。</p>
+</template>
+<template id="help-function-calling">
+    <p>ツール呼び出しに互換性の問題がある場合は、従来方式を試せます。</p>
+    <p>外観の変更を許可すると、AIはツールで背景画像や表示の不透明度などを変更できます。「ツール呼び出しを必須にする」は、対応モデルに回答の生成時の呼び出しを要求します。</p>
+</template>
+<template id="help-google-custom-search">
+    <p>Custom Search JSON APIのAPIキーと、Programmable Search Engineの設定画面に表示される検索エンジンID（cx）を入力します。</p>
+    <p><a href="https://developers.google.com/custom-search/v1/overview.html?hl=ja" target="_blank" rel="noopener noreferrer">Googleの提供条件と料金</a></p>
+</template>
+<template id="help-webui">
+    <p>Stable Diffusion WebUIの接続先URLを入力します。同じ端末で動かしている場合の例は http://127.0.0.1:7860 です。</p>
+    <p>別の端末からForge／Reforgeに接続する場合は、WebUI側の接続設定を確認してください。Basic認証を使う場合は、ユーザー名とパスワードも入力します。</p>
+</template>
+<template id="help-semantic-search">
+    <p>意味検索を利用するには、WebGPU対応ブラウザと検索モデルのダウンロードが必要です。</p>
+    <p>モデルと検索用データはこのブラウザに保存されます。</p>
+</template>
+<template id="help-dropbox-sync">
+    <p>初回連携時、Dropboxに同期データがなければ、このブラウザのデータをアップロードします。同期データがあれば照合し、統合できる変更を取り込みます。</p>
+    <p>チャット履歴、プロファイルと記憶、設定、保存済み画像、共通ファイルなどが同期されます。</p>
+    <p>DropboxのOAuthトークン、ブラウザごとの表示・操作・並べ替え・デバッグ設定、ダウンロード済みの意味検索モデルと検索用データは同期されません。</p>
+    <p><a href="https://github.com/fxyt2f/ChatAI-PWA" target="_blank" rel="noopener noreferrer">Dropbox同期の詳細</a></p>
+</template>
+<template id="help-dropbox-key">
+    <p><a href="https://www.dropbox.com/developers/apps" target="_blank" rel="noopener noreferrer">Dropbox App Console</a>で対象アプリのApp Keyを確認し、ここに入力します。</p>
+    <p>連携時に表示されるURLを、App ConsoleのRedirect URIに完全一致で登録します。App Keyを変更した場合は、必要に応じて連携を解除し、認証し直してください。</p>
+    <p><a href="https://developers.dropbox.com/ja-jp/oauth-guide" target="_blank" rel="noopener noreferrer">Dropbox OAuthガイド</a></p>
+</template>
+<template id="help-backup">
+    <p>チャット、プロファイル、設定、画像、記憶、共通ファイルとその版、プロジェクトの情報を保存します。</p>
+    <p>ブラウザごとの設定、DropboxのOAuthトークン、検索モデルと検索用データは含まれません。</p>
+    <p>復元すると、対象データはバックアップの内容で置き換わります。</p>
+</template>
 </div></main>
         </div>
         <div id="information-screen" class="screen category-screen" inert>
@@ -1257,12 +1260,12 @@
 
             <div class="api-config-fields">
                 <p class="api-config-dialog-note">
-                    API設定は、APIキー・接続先・このAPIで使えるモデル候補を管理します。用途別に使うモデルは、各機能の設定で選択します。
+                    使うモデルは、チャットや各機能の設定で選択します。
                 </p>
 
-                <label for="api-config-provider">プロバイダ</label>
+                <label for="api-config-provider">プロバイダー</label>
                 <select id="api-config-provider" required>
-                    <option value="">選択してください</option>
+                    <option value="">プロバイダーを選択</option>
                     <option value="gemini">Gemini</option>
                     <option value="openrouter">OpenRouter</option>
                     <option value="zai">Z.ai</option>
@@ -1275,13 +1278,13 @@
                 <label for="api-config-api-key">APIキー</label>
                 <input type="password" autocomplete="new-password" id="api-config-api-key" placeholder="APIキーを入力">
 
-                <label for="api-config-base-url">Base URL</label>
-                <input type="text" id="api-config-base-url" placeholder="例: https://openrouter.ai/api/v1">
+                <label for="api-config-base-url">接続先URL（Base URL）</label>
+                <input type="text" id="api-config-base-url" placeholder="例：https://openrouter.ai/api/v1">
 
                 <label for="api-config-additional-models">モデル候補</label>
-                <textarea id="api-config-additional-models" rows="5" placeholder="APIで利用できるモデルIDを1行ずつ入力"></textarea>
+                <textarea id="api-config-additional-models" rows="5" placeholder="モデルIDを1行ずつ入力"></textarea>
                 <p class="api-config-inline-note">
-                    このAPI設定で選択肢に出すモデル名を登録します。基本モデル・思考翻訳モデル・要約モデル・校正モデルの候補として表示されます。
+                    登録したモデルが、対応するチャットや機能の選択肢に表示されます。
                 </p>
                 <p id="api-config-provider-note" class="api-config-provider-note hidden" aria-live="polite"></p>
 
@@ -1322,15 +1325,15 @@
         <p id="dropbox-conflict-description" class="dialog-message"></p>
         <form method="dialog" class="dialog-actions">
             <button value="local" class="dialog-button dropbox-conflict-choice" aria-labelledby="dropbox-conflict-local-label" aria-describedby="dropbox-conflict-local-note">
-                <span id="dropbox-conflict-local-label">この端末のチャットを保存</span>
-                <small id="dropbox-conflict-local-note">この端末の内容でDropboxを更新します。</small>
+                <span id="dropbox-conflict-local-label">このブラウザの内容を採用</span>
+                <small id="dropbox-conflict-local-note">このブラウザの内容でDropboxを更新します。</small>
             </button>
             <button value="remote" class="dialog-button dropbox-conflict-choice" aria-labelledby="dropbox-conflict-remote-label" aria-describedby="dropbox-conflict-remote-note">
-                <span id="dropbox-conflict-remote-label">Dropboxのチャットを保存</span>
-                <small id="dropbox-conflict-remote-note">Dropboxの内容をこの端末に反映します。</small>
+                <span id="dropbox-conflict-remote-label">Dropboxの内容を採用</span>
+                <small id="dropbox-conflict-remote-note">Dropboxの内容をこのブラウザに反映します。</small>
             </button>
             <button value="delete" class="dialog-button dropbox-conflict-choice" hidden>削除を確定</button>
-            <p id="dropbox-conflict-backup-note" class="dialog-message">選ばなかったチャットもバックアップに保存されます。</p>
+            <p id="dropbox-conflict-backup-note" class="dialog-message">選ばなかった内容も競合バックアップに保存されます。</p>
             <button value="cancel" class="dialog-cancel-btn" autofocus>あとで決める</button>
         </form>
     </dialog>
@@ -1347,20 +1350,21 @@
     <dialog id="profile-edit-dialog" class="custom-dialog" aria-labelledby="profile-edit-title">
         <form method="dialog" class="profile-edit-form">
             <div class="execution-model-dialog-header">
-                <h3 id="profile-edit-title" class="dialog-title" tabindex="-1">プロファイルの編集</h3>
+                <h3 id="profile-edit-title" class="dialog-title" tabindex="-1">名前・アイコンの編集</h3>
                 <button id="profile-edit-close-btn" type="button" class="api-config-icon-button" aria-label="閉じる">×</button>
             </div>
             <div class="profile-edit-avatar">
-                <button id="profile-change-icon-btn" class="profile-edit-avatar-button" type="button" aria-label="プロファイルアイコンを変更">
+                <button id="profile-change-icon-btn" class="profile-edit-avatar-button" type="button" aria-label="アイコンを変更">
                     <span id="profile-display-icon" class="profile-edit-image" aria-hidden="true"></span>
                     <span class="profile-edit-icon-badge" aria-hidden="true"><span data-document-icon="add"></span></span>
                 </button>
-                <button id="profile-reset-icon-btn" class="icon-button" type="button" title="アイコンをリセット" aria-label="アイコンをリセット" hidden>
+                <button id="profile-reset-icon-btn" class="icon-button" type="button" title="既定のアイコンに戻す" aria-label="既定のアイコンに戻す" hidden>
                     <span data-document-icon="delete" aria-hidden="true"></span>
                 </button>
                 <input type="file" id="profile-icon-input" accept="image/jpeg, image/png, image/gif, image/webp" class="hidden">
             </div>
             <div>
+                <p class="settings-footer">名前はOKで保存します。アイコンは画像を選ぶとすぐに保存されます。</p>
                 <label for="profile-edit-name-input">プロファイル名</label>
                 <input type="text" id="profile-edit-name-input" class="dialog-input" autocomplete="off">
             </div>
@@ -1402,33 +1406,33 @@
     </div>
         <!-- Asset Conflict Dialog -->
         <dialog id="assetConflictDialog" class="custom-dialog">
-            <h3 class="dialog-title">アセットの競合</h3>
+            <h3 class="dialog-title">同名の画像があります</h3>
             <p class="dialog-message"></p>
             <div class="dialog-actions-main">
                 <button value="overwrite" class="dialog-button">上書き</button>
                 <button value="skip" class="dialog-button">スキップ</button>
-                <button value="rename" class="dialog-button">両方保存</button>
+                <button value="rename" class="dialog-button">別名で両方保存</button>
             </div>
             <div class="dialog-actions-sub">
                 <label class="checkbox-label">
                     <input type="checkbox" id="apply-to-all-checkbox">
-                    以降のすべての競合にこの選択を適用する
+                    残りの同名画像にも適用
                 </label>
             </div>
         </dialog>
         <!-- Memory Management Dialog -->
         <dialog id="memoryManagementDialog" class="custom-dialog">
-            <h3 class="dialog-title">記憶の管理</h3>
+            <h3 class="dialog-title">プロファイルの記憶</h3>
             <div id="memory-management-content" class="dialog-content">
                 <div id="memory-list-container" class="memory-list-container">
                     <!-- 記憶項目がここに表示されます -->
                 </div>
                 <div class="memory-add-form">
-                    <textarea id="new-memory-input" aria-label="新しい記憶" placeholder="新しい記憶を追加..."></textarea>
+                    <textarea id="new-memory-input" aria-label="新しい記憶" placeholder="新しい記憶を入力"></textarea>
                     <button id="add-memory-btn">追加</button>
                 </div>
                 <div class="memory-delete-actions">
-                    <button id="delete-all-memory-btn" type="button" class="dialog-delete-btn">全削除</button>
+                    <button id="delete-all-memory-btn" type="button" class="dialog-delete-btn">すべての記憶を削除</button>
                 </div>
             </div>
             <div class="dialog-actions">
@@ -1618,14 +1622,14 @@
 
         <!-- Asset Management Dialog -->
         <dialog id="assetManagementDialog" class="custom-dialog">
-            <h3 class="dialog-title">アセットの管理</h3>
+            <h3 class="dialog-title">保存済み画像の管理</h3>
             <div class="dialog-content">
                 <div id="asset-list-container" class="asset-list-container">
                     <!-- アセット項目がここに表示されます -->
                 </div>
             </div>
             <div class="dialog-actions" style="justify-content: space-between; align-items: center;">
-                <button id="delete-all-assets-btn" value="delete_all" class="dialog-delete-btn">全て削除</button>
+                <button id="delete-all-assets-btn" value="delete_all" class="dialog-delete-btn">保存済み画像をすべて削除</button>
                 <button id="close-asset-dialog-btn" value="close">閉じる</button>
             </div>
         </dialog>
@@ -1641,23 +1645,23 @@
             <div class="dialog-actions" style="justify-content: space-between;">
                 <div class="log-actions-left">
                     <button id="copy-logs-btn" value="copy">クリップボードにコピー</button>
-                    <button id="clear-logs-btn" value="clear" class="dialog-delete-btn">クリア</button>
+                    <button id="clear-logs-btn" value="clear" class="dialog-delete-btn">ログを消去</button>
                 </div>
                 <button id="close-log-dialog-btn" value="close">閉じる</button>
             </div>
         </dialog>
 
     <dialog id="history-delete-dialog" class="custom-dialog" aria-labelledby="history-delete-title">
-        <h2 id="history-delete-title">履歴を一括削除</h2>
+        <h2 id="history-delete-title">チャット履歴を一括削除</h2>
         <div class="history-delete-toolbar">
-            <label><input id="history-delete-select-all" type="checkbox"> 全選択</label>
+            <label><input id="history-delete-select-all" type="checkbox"> すべて選択</label>
             <span id="history-delete-count" role="status"></span>
         </div>
         <p id="history-delete-status" role="status"></p>
         <ul id="history-delete-list" class="checklist" aria-label="削除するチャット"></ul>
         <div class="dialog-actions">
             <button id="history-delete-cancel-btn" type="button">閉じる</button>
-            <button id="history-delete-confirm-btn" type="button" disabled>選択した履歴を削除</button>
+            <button id="history-delete-confirm-btn" type="button" disabled>選択したチャットを削除</button>
         </div>
     </dialog>
     <dialog id="project-dialog" class="custom-dialog" aria-labelledby="project-dialog-title">
