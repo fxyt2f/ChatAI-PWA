@@ -39,7 +39,7 @@ def run(client, url):
         boot()
         check("(async () => (await dbUtils.getSetting(SettingsV136.GLOBAL_KEY)).value.memoryModelRef === null && document.querySelector('#memory-extraction-model').value === '' && document.querySelector('#memory-extraction-prompt').value === SettingsV136.DEFAULT_MEMORY_EXTRACTION_PROMPT)()",
               'Fresh install starts unset with the existing extraction instructions')
-        check("Object.entries(SettingsV136.auxiliaryModelSelectIds).every(([key,id]) => { const select = document.getElementById(id); return select.value === '' && select.options[0].value === '' && select.options[0].text === '選択してください' && appLogic.getGlobalAuxiliaryModelRefV136(key) === null; })",
+        check("Object.entries(SettingsV136.auxiliaryModelSelectIds).every(([key,id]) => { const select = document.getElementById(id); return select.value === '' && select.options[0].value === '' && select.options[0].text === '未設定' && appLogic.getGlobalAuxiliaryModelRefV136(key) === null; })",
               'All seven auxiliary selectors have the same unset option on a fresh install')
         ev('''(async () => {
             await appLogic.updateLocalUiSetting('lastSeenReleaseVersion', APP_VERSION);
@@ -82,7 +82,7 @@ def run(client, url):
             try {
                 const history = JSON.stringify(state.currentMessages);
                 await app.startSummaryProcess();
-                if (!notice.includes('要約用モデルを選択') || JSON.stringify(state.currentMessages) !== history) return false;
+                if (!notice.includes('要約モデルを選択') || JSON.stringify(state.currentMessages) !== history) return false;
                 await app.saveGlobalSettingsV136({sdApiUrl: 'https://fixture.invalid', sdEnableQualityChecker: true, sdQcRetries: 2});
                 const result = await app.handleStableDiffusionGeneration({prompt: 'original'});
                 return result.success && images === 1 && result.meta.qualityCheckResult === null;

@@ -93,7 +93,7 @@ def run(client, url):
             state.settings.modelName === '' && state.settings.apiConfigId === '' && state.settings.apiProvider === '' &&
             appLogic.getExecutionProvider() === '' && appLogic.getExecutionModelName() === '' &&
             document.getElementById('model-name').options.length === 1 &&
-            document.getElementById('model-name').selectedOptions[0].textContent === '選択してください' &&
+            document.getElementById('model-name').selectedOptions[0].textContent === '未設定' &&
             Object.values(SettingsV136.auxiliaryModelSelectIds).every(id => document.getElementById(id).options.length === 1) &&
             document.getElementById('openrouter-model-suggestions').options.length === 0""")
 

@@ -25,24 +25,26 @@ assert.deepEqual(removed.sort(),[
 assert.equal(new Set(ids(html)).size,ids(html).length);
 console.log('PASS control IDs retained; only explicitly retired controls and optgroups removed');
 const settings=html.slice(html.indexOf('id="settings-screen"'),html.indexOf('id="information-screen"'));
-assert.equal((settings.match(/<details\b/g)||[]).length,2);assert(settings.includes('<details class="settings-danger-disclosure">'));assert(settings.includes('<details class="settings-footer settings-setup-details">'));assert(!settings.includes('Thinking Budget'));assert(!settings.includes('Include Thoughts'));
-console.log('PASS destructive controls and Custom Search setup use disclosures; obsolete labels are removed');
+assert.equal((settings.match(/<details\b/g)||[]).length,1);assert(settings.includes('<details class="settings-danger-disclosure">'));
+assert(settings.includes('data-settings-help="help-google-custom-search"'));assert(settings.includes('<template id="help-google-custom-search">'));
+assert(!settings.includes('Thinking Budget'));assert(!settings.includes('Include Thoughts'));
+console.log('PASS destructive controls use a disclosure and Custom Search setup uses an info chip');
 const profile=settings.split('data-settings-panel="profile"')[1].split('class="settings-category-panel"')[0];
 assert(profile.includes('id="profile-card-header-wrapper-settings"'));
 assert.equal((settings.match(/id="profile-card-header-wrapper-settings"/g)||[]).length,1);
 console.log('PASS settings profile switcher belongs only to the profile category');
-assert(read('app.js').includes('const APP_VERSION = "1.39.0";'));assert(read('app.js').includes('const APP_CACHE_VERSION = "v1.39.0";'));
+assert(read('app.js').includes('const APP_VERSION = "1.39.1";'));assert(read('app.js').includes('const APP_CACHE_VERSION = "v1.39.1";'));
 assert(read('app.js').includes('const DB_VERSION = 19;'));
 const worker=read('sw.js');
-assert(worker.includes("const CACHE_NAME = 'chatai-pwa-cache-v1.39.0';"));
+assert(worker.includes("const CACHE_NAME = 'chatai-pwa-cache-v1.39.1';"));
 const shell=[...worker.split('const urlsToCache = [')[1].split('];')[0].matchAll(/'([^']+)'/g)].map(m=>m[1]);
 assert.equal(shell.length,33);assert.equal(new Set(shell).size,shell.length);
-assert(shell.includes('./dropbox-sync.js?v=1.39.0'));
+assert(shell.includes('./dropbox-sync.js?v=1.39.1'));
 assert(shell.includes('./document-embedding-worker.js'));
 assert(!shell.some(asset => /^https?:/.test(asset)));
 for(const asset of ['app.js','style.css','settings-v136.js','settings-ui-v136.js','information-ui.js','streaming-v136.js','dropbox.js','function-calling.js','context-reference.js','document-library.js','project-store.js','project-ui.js','document-embedding.js','document-search.js','document-library-ui.js']){
-    assert(html.includes(`./${asset}?v=1.39.0`),asset);
-    assert(shell.includes(`./${asset}?v=1.39.0`),asset);
+    assert(html.includes(`./${asset}?v=1.39.1`),asset);
+    assert(shell.includes(`./${asset}?v=1.39.1`),asset);
 }
 assert(html.indexOf('./settings-v136.js?v=')<html.indexOf('./streaming-v136.js?v='));
 assert(html.indexOf('./streaming-v136.js?v=')<html.indexOf('./app.js?v='));
@@ -53,6 +55,6 @@ assert(html.indexOf('./context-reference.js?v=')<html.indexOf('./information-ui.
 assert(html.indexOf('./document-library.js?v=')<html.indexOf('./project-store.js?v='));
 assert(html.indexOf('./project-store.js?v=')<html.indexOf('./app.js?v='));
 assert(html.indexOf('./project-ui.js?v=')<html.indexOf('./app.js?v='));
-assert(read('CHANGELOG.md').includes('## v1.39.0'));
-console.log('PASS HTML, scripts, styles, worker and release notes agree on 1.39.0');
+assert(read('CHANGELOG.md').includes('## v1.39.1'));
+console.log('PASS HTML, scripts, styles, worker and release notes agree on 1.39.1');
 console.log('4 UI/static tests passed');

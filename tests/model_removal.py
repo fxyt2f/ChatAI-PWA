@@ -102,7 +102,7 @@ def run(client, url):
             let operation = app.saveApiConfigFromDialog();
             await confirm();
             const impact = $('confirmDialog').textContent;
-            for (const text of ['モデルを削除','shared','second','思考翻訳モデル','記憶抽出モデル','F6 他プロファイル','保存済みチャット 2 件','画像クオリティチェッカー'])
+            for (const text of ['モデル候補から削除','shared','second','思考翻訳モデル','記憶抽出モデル','F6 他プロファイル','保存済みチャット 2 件','画像評価モデル'])
                 assert(impact.includes(text), 'Impact missing: ' + text);
             assert(!impact.includes('校正モデル'),'Other API with same model is outside the impact');
             cancel(); await operation;

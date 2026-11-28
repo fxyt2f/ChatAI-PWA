@@ -15,7 +15,7 @@ window.DocumentEmbedding = (() => {
         }
     };
     const modelSetting = value => Object.hasOwn(models, value) ? value : defaultModel;
-    let worker, loaded, pending, serial = 0, working = false, editing = false, errorText = '';
+    let worker, loaded, pending, serial = 0, working = false, editing = false, failure;
     let controls, generation = 0;
     const selected = () => models[modelSetting(window.state?.settings?.documentEmbeddingModel)];
     const workerSpec = spec => ({ ...spec, marker: new URL('embedding-ready/' + spec.cacheName, root).href });
@@ -33,7 +33,7 @@ window.DocumentEmbedding = (() => {
         if (!worker) {
             worker = new Worker(workerUrl, { type: 'module', name: 'ChatAI document embeddings' });
             worker.onmessage = ({ data }) => {
-                if (data.progress && editing) status('モデル取得中 · ' + data.progress);
+                if (data.progress && editing && selected() === spec) status(`ダウンロード中（${data.progress}）`);
                 if (data.id === pending?.id) pending.finish(!data.error, data.error ? new Error(data.error) : data.result);
             };
             worker.onerror = event => {
@@ -75,13 +75,16 @@ window.DocumentEmbedding = (() => {
         controls.model.value = modelSetting(window.state?.settings?.documentEmbeddingModel);
         window.settingsUiV136?.syncChoiceRows();
         const ticket = ++generation;
-        const cached = await available(spec).catch(() => false);
-        if (editing || generation !== ticket) return;
-        controls.remove.disabled = !cached && !(await window.caches?.has(spec.cacheName).catch(() => false));
+        const [cached, hasCache] = await Promise.all([
+            available(spec).catch(() => false),
+            window.caches?.has(spec.cacheName).catch(() => false)
+        ]);
+        if (editing || generation !== ticket || selected() !== spec) return;
+        controls.remove.disabled = !cached && !hasCache;
         controls.download.disabled = !navigator.gpu || cached;
-        status(errorText || (!navigator.gpu ? 'WebGPU非対応。キーワード検索を使用します。' : cached ?
-            loaded ? '意味検索を利用できます。' : '取得済み。意味検索時に初期化します。' :
-            '未取得。キーワード検索を使用します。'));
+        controls.download.textContent = cached ? 'ダウンロード済み' : 'モデルをダウンロード';
+        status(failure?.spec === spec ? failure.text : !navigator.gpu ?
+            'このブラウザではWebGPUを利用できません。キーワード検索を使用します。' : '');
     }
 
     function install() {
@@ -92,38 +95,54 @@ window.DocumentEmbedding = (() => {
         controls.model.replaceChildren(...Object.entries(models).map(([id, spec]) => new Option(spec.name, id)));
         controls.enabled.addEventListener('change', () => {
             if (!controls.enabled.checked) closeWorker();
-            void window.appLogic.updateGlobalOtherSetting('documentEmbeddingEnabled', controls.enabled.checked).catch(showError);
+            saveSetting('documentEmbeddingEnabled', controls.enabled.checked);
         });
         controls.model.addEventListener('change', () => {
             closeWorker();
-            errorText = '';
-            void window.appLogic.updateGlobalOtherSetting('documentEmbeddingModel', controls.model.value).catch(showError);
+            failure = null;
+            saveSetting('documentEmbeddingModel', controls.model.value);
         });
         controls.download.addEventListener('click', () => void manage(true));
         controls.remove.addEventListener('click', () => void manage(false));
         void refresh();
     }
 
-    function showError(error) {
-        errorText = '意味検索を利用できません。キーワード検索を使用します。 ' + (error?.message || '');
-        status(errorText);
+    function saveSetting(key, value) {
+        const spec = selected();
+        void window.appLogic.updateGlobalOtherSetting(key, value).catch(error => {
+            showError(spec, '意味検索の設定を保存できませんでした。', error);
+        });
+    }
+
+    function showError(spec, message, error) {
+        if (selected() !== spec) return;
+        const text = error?.message ? `${message} ${error.message}` : message;
+        failure = { spec, text };
+        status(text);
     }
 
     async function manage(download) {
         if (editing) return;
         const spec = selected();
+        let failureMessage = download ? 'モデルをダウンロードできませんでした。キーワード検索を使用します。' :
+            'モデルまたは検索用データを削除できませんでした。';
         editing = true;
         try {
-            const message = download ? 'Hugging Faceからモデル（約207 MB）、jsDelivrから実行環境を取得します。ダウンロードしますか？' :
-                '端末に保存したモデルと、このモデルで作ったベクトルを削除しますか？';
-            if (!await window.uiUtilsV136.showCustomConfirm(message)) return;
+            const message = download ?
+                'Hugging Faceからモデル（約207 MB）を、jsDelivrから実行環境をダウンロードします。完了すると意味検索がオンになります。続けますか？' :
+                `このブラウザに保存された${spec.name}と、このモデルで作った検索用データを削除しますか？ 資料の原本は残ります。意味検索を使うには、再ダウンロードが必要です。`;
+            if (!await window.uiUtilsV136.showCustomConfirm(message) || selected() !== spec) return;
             controls.download.disabled = controls.remove.disabled = controls.model.disabled = controls.enabled.disabled = true;
             closeWorker();
-            errorText = '';
+            failure = null;
+            if (download) {
+                controls.download.textContent = 'ダウンロード中…';
+                status('モデルをダウンロードしています。');
+            }
             const action = async () => {
                 if (download) {
-                    status('モデルを取得・初期化中…');
                     await initialize(spec, true, AbortSignal.timeout(240000));
+                    failureMessage = 'モデルをダウンロードしましたが、意味検索をオンにできませんでした。';
                     await window.appLogic.updateGlobalOtherSetting('documentEmbeddingEnabled', true);
                 } else {
                     await caches.delete(spec.cacheName);
@@ -140,7 +159,7 @@ window.DocumentEmbedding = (() => {
             else await action();
         } catch (error) {
             closeWorker();
-            showError(error);
+            showError(spec, failureMessage, error);
         } finally {
             editing = false;
             controls.enabled.disabled = controls.model.disabled = false;
@@ -153,9 +172,9 @@ window.DocumentEmbedding = (() => {
 
     async function score(indexes, question, sources, parent) {
         if (working || editing || window.state?.settings?.documentEmbeddingEnabled !== true || !navigator.gpu) return null;
+        const spec = selected();
         working = true;
         try {
-            const spec = selected();
             if (!await available(spec)) { closeWorker(); return null; }
             const signal = AbortSignal.any([parent, AbortSignal.timeout(6500)]);
             const db = await window.dbUtils.openDB();
@@ -212,7 +231,7 @@ window.DocumentEmbedding = (() => {
             }
             parent.throwIfAborted();
             if (editing || selected() !== spec || !window.state.settings.documentEmbeddingEnabled) return null;
-            errorText = '';
+            failure = null;
             void refresh();
             return rows.filter(row => row.vector).map(row => ({
                 documentId: row.documentId, chunkId: row.id, order: row.order, text: row.text,
@@ -220,9 +239,9 @@ window.DocumentEmbedding = (() => {
                 similarity: row.vector.reduce((sum, value, index) => sum + value * query[index], 0)
             })).sort((a, b) => b.similarity - a.similarity);
         } catch (error) {
-            if (!parent.aborted && !editing) {
+            if (!parent.aborted && !editing && selected() === spec) {
                 closeWorker();
-                showError(error);
+                showError(spec, '意味検索モデルを利用できませんでした。キーワード検索を使用します。必要に応じてモデルを削除し、ダウンロードし直してください。', error);
             }
             return null;
         } finally {
